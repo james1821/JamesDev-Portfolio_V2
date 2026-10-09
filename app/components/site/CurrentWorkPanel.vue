@@ -34,7 +34,7 @@ defineProps<{ items: CurrentWork[] }>()
         </div>
         <div class="p-5">
           <h3 class="font-medium text-content-strong">{{ item.title }}</h3>
-          <p class="mt-2 text-sm leading-relaxed text-content clamp-3">{{ item.description }}</p>
+          <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-content clamp-3">{{ item.description }}</p>
         </div>
       </article>
     </div>

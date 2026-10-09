@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import type { Personal } from '#shared/types'
-import { useAssistant } from '../../composables/useAssistant'
-
 const props = defineProps<{ personal: Personal; yearsActive: number; projectCount: number }>()
-
-const { open: openAssistant } = useAssistant()
 
 const typed = ref('')
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -62,10 +58,6 @@ onUnmounted(() => clearTimeout(timer))
             <AppIcon name="mail" :size="16" />
             Get in touch
           </a>
-          <button type="button" class="btn-secondary" @click="openAssistant">
-            <AppIcon name="sparkles" :size="16" />
-            Ask about my work
-          </button>
           <a
             v-if="personal.github"
             :href="personal.github"
