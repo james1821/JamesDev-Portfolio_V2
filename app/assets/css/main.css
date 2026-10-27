@@ -106,14 +106,6 @@
 }
 
 @layer utilities {
-  .grid-backdrop {
-    background-image:
-      linear-gradient(rgba(134, 194, 50, 0.035) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(134, 194, 50, 0.035) 1px, transparent 1px);
-    background-size: 44px 44px;
-    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 20%, transparent 75%);
-  }
-
   .clamp-2 {
     display: -webkit-box;
     -webkit-line-clamp: 2;

@@ -27,8 +27,6 @@ onUnmounted(() => clearTimeout(timer))
 
 <template>
   <section class="relative overflow-hidden">
-    <div class="pointer-events-none absolute inset-0 grid-backdrop" aria-hidden="true" />
-
     <div class="shell relative grid gap-12 py-16 lg:grid-cols-[1.35fr_1fr] lg:items-center lg:py-24">
       <div>
         <p
@@ -40,11 +38,11 @@ onUnmounted(() => clearTimeout(timer))
           {{ personal.availability }}
         </p>
 
-        <h1 class="animate-rise delay-step-1 mt-5 text-hero font-semibold">
+        <h1 class="animate-rise delay-step-1 mt-5 text-center text-hero font-semibold lg:text-left">
           {{ personal.name }}
         </h1>
 
-        <p class="animate-rise delay-step-2 mt-3 font-mono text-base text-accent-soft sm:text-lg">
+        <p class="animate-rise delay-step-2 mt-3 text-center font-mono text-base text-accent-soft sm:text-lg lg:text-left">
           <span>{{ typed }}</span>
           <span class="animate-caret" aria-hidden="true">_</span>
         </p>

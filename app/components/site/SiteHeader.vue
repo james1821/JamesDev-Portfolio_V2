@@ -11,7 +11,6 @@ const routes = [
   { to: '/certifications', label: 'Certifications' },
 ]
 
-const menuOpen = ref(false)
 const lifted = ref(false)
 
 // The site's mark. Deliberately fixed, not derived from personal.name — a
@@ -24,8 +23,6 @@ function onScroll() {
 
 onMounted(() => window.addEventListener('scroll', onScroll, { passive: true }))
 onUnmounted(() => window.removeEventListener('scroll', onScroll))
-
-watch(() => useRoute().fullPath, () => (menuOpen.value = false))
 </script>
 
 <template>
@@ -33,7 +30,7 @@ watch(() => useRoute().fullPath, () => (menuOpen.value = false))
     class="sticky top-0 z-40 border-b transition-colors duration-300"
     :class="lifted ? 'border-line bg-ink/90 backdrop-blur-xl' : 'border-transparent bg-ink'"
   >
-    <div class="shell flex h-16 items-center justify-between gap-4">
+    <div class="shell flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 md:h-16 md:flex-nowrap md:py-0">
       <NuxtLink
         to="/"
         class="flex items-center gap-2.5 font-mono text-sm font-bold tracking-tight text-content-strong"
@@ -42,12 +39,15 @@ watch(() => useRoute().fullPath, () => (menuOpen.value = false))
         <span class="hidden sm:inline">{{ personal.name }}</span>
       </NuxtLink>
 
-      <nav aria-label="Primary" class="hidden items-center gap-1 md:flex">
+      <nav
+        aria-label="Primary"
+        class="order-3 flex w-full flex-wrap items-center justify-center gap-0.5 md:order-none md:w-auto md:flex-nowrap md:justify-start md:gap-1"
+      >
         <NuxtLink
           v-for="route in routes"
           :key="route.to"
           :to="route.to"
-          class="rounded-lg px-3 py-2 text-sm text-content transition hover:bg-raised hover:text-content-strong"
+          class="whitespace-nowrap rounded-lg px-1.5 py-2 text-xs text-content transition hover:bg-raised hover:text-content-strong md:px-3 md:text-sm"
           active-class="bg-raised text-content-strong"
           exact-active-class="bg-raised text-content-strong"
         >
@@ -65,31 +65,7 @@ watch(() => useRoute().fullPath, () => (menuOpen.value = false))
           <AppIcon name="download" :size="15" />
           Resume
         </a>
-        <button
-          class="btn-ghost btn-sm md:hidden"
-          :aria-expanded="menuOpen"
-          aria-controls="mobile-nav"
-          @click="menuOpen = !menuOpen"
-        >
-          <AppIcon :name="menuOpen ? 'close' : 'menu'" :size="18" />
-          <span class="sr-only">{{ menuOpen ? 'Close menu' : 'Open menu' }}</span>
-        </button>
       </div>
     </div>
-
-    <nav v-show="menuOpen" id="mobile-nav" aria-label="Primary" class="border-t border-line md:hidden">
-      <div class="shell grid gap-1 py-3">
-        <NuxtLink
-          v-for="route in routes"
-          :key="route.to"
-          :to="route.to"
-          class="rounded-lg px-3 py-2.5 text-sm text-content"
-          active-class="bg-raised text-content-strong"
-          exact-active-class="bg-raised text-content-strong"
-        >
-          {{ route.label }}
-        </NuxtLink>
-      </div>
-    </nav>
   </header>
 </template>
