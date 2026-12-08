@@ -3,17 +3,19 @@ import { usePortfolio } from './composables/usePortfolio'
 
 const { data: content } = await usePortfolio()
 
-const siteUrl = useRuntimeConfig().public.siteUrl as string | undefined
+const siteUrl = (useRuntimeConfig().public.siteUrl as string | undefined)?.replace(/\/+$/, '') ?? ''
+const defaultOgImage = `${siteUrl}/og-default.png`
+const siteName = computed(() => (content.value?.personal.name ?? '').replace(/\s+/g, ' ').trim())
 
 useSeoMeta({
   titleTemplate: (title) =>
-    title ? `${title} · ${content.value?.personal.name}` : (content.value?.personal.name ?? 'Portfolio'),
-  description: () => content.value?.personal.summary,
-  ogTitle: () => `${content.value?.personal.name} — ${content.value?.personal.title}`,
-  ogDescription: () => content.value?.personal.summary,
-  ogImage: () => content.value?.personal.photo,
-  ogType: 'profile',
+    title ? `${title} · ${siteName.value}` : (siteName.value || 'Portfolio'),
+  description: () => content.value?.personal.summary?.replace(/\s+/g, ' ').trim(),
+  ogSiteName: siteName,
+  ogType: 'website',
+  ogImage: defaultOgImage,
   twitterCard: 'summary_large_image',
+  twitterImage: defaultOgImage,
 })
 
 // Structured data helps recruiters' tooling and search engines read the page.

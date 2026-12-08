@@ -11,6 +11,7 @@ const PATHS: Record<string, string> = {
   mail: 'M3 7.5 10.9 12a2 2 0 0 0 2.2 0L21 7.5M5 19h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2Z',
   external: 'M14 4h6m0 0v6m0-6L10 14M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4',
   arrow: 'M5 12h14m-6-6 6 6-6 6',
+  chevron: 'M9 5l7 7-7 7',
   plus: 'M12 5v14M5 12h14',
   edit: 'M4 20h4l10-10a2.83 2.83 0 0 0-4-4L4 16v4Z',
   trash: 'M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-8 0 1 12a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l1-12',

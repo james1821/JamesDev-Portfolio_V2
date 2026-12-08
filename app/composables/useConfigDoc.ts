@@ -1,7 +1,7 @@
 import { useFirebase } from '../lib/firebase'
 
 /** Read/write helper for the single-document `config/*` records. */
-export function useConfigDoc<T extends Record<string, unknown>>(name: string, fallback: T) {
+export function useConfigDoc<T extends object>(name: string, fallback: T) {
   const data = ref<T>({ ...fallback }) as Ref<T>
   const loading = ref(true)
   const saving = ref(false)
@@ -29,7 +29,7 @@ export function useConfigDoc<T extends Record<string, unknown>>(name: string, fa
       const { db } = useFirebase()
       const { doc, setDoc, serverTimestamp } = await import('firebase/firestore')
       await setDoc(doc(db, 'config', name), { ...data.value, updatedAt: serverTimestamp() }, { merge: true })
-      message.value = 'Saved. The public site picks this up within five minutes.'
+      message.value = 'Saved. The public site picks this up within a minute.'
     } catch (err) {
       error.value = err instanceof Error ? err.message : 'Could not save settings.'
     } finally {

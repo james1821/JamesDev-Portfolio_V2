@@ -3,6 +3,11 @@ import type { NuxtError } from '#app'
 
 const props = defineProps<{ error: NuxtError }>()
 const isMissing = computed(() => props.error.statusCode === 404)
+
+useSeoMeta({
+  title: () => (isMissing.value ? 'Page not found' : 'Something went wrong'),
+  robots: 'noindex',
+})
 </script>
 
 <template>

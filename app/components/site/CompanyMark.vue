@@ -16,6 +16,7 @@ const box = computed(() => `${props.size ?? 44}px`)
       :src="logo"
       :alt="`${name} logo`"
       loading="lazy"
+      decoding="async"
       class="h-[62%] w-[62%] object-contain"
       @error="failed = true"
     />

@@ -13,6 +13,15 @@
     @apply bg-ink text-content font-display antialiased;
   }
 
+  /* The deck owns the viewport: no page scroll, so the browser chrome cannot
+     shift a fixed-height slide. Individual slides scroll internally instead. */
+  html.deck-mode,
+  html.deck-mode body {
+    overflow: hidden;
+    height: 100%;
+    overscroll-behavior: none;
+  }
+
   h1, h2, h3, h4 {
     @apply text-content-strong font-display;
     text-wrap: balance;

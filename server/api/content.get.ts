@@ -7,7 +7,7 @@ const COLLECTIONS = ['skills', 'experience', 'projects', 'currentWork', 'certifi
 async function readCollection<T>(db: Firestore, name: string): Promise<T[]> {
   const snapshot = await db.collection(name).get()
   return snapshot.docs
-    .map((doc) => ({ id: doc.id, ...doc.data() }) as T & { order?: number })
+    .map((doc) => ({ id: doc.id, ...doc.data() }) as unknown as T & { order?: number })
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0)) as T[]
 }
 
@@ -45,5 +45,5 @@ export default defineCachedEventHandler(
       return seedContent
     }
   },
-  { maxAge: 300, swr: true, name: 'portfolio-content' },
+  { maxAge: 30, swr: true, name: 'portfolio-content' },
 )

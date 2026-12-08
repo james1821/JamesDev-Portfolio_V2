@@ -1,10 +1,16 @@
 <script setup lang="ts">
-import { usePortfolio, useActiveWork, useFeaturedProjects } from '../composables/usePortfolio'
+import { usePortfolio, useFeaturedProjects } from '../composables/usePortfolio'
 
 const { data: content } = await usePortfolio()
 
-const activeWork = useActiveWork(content)
-const featured = useFeaturedProjects(content)
+usePageSeo(content, {
+  path: '/',
+  title: () => content.value?.personal.title ?? 'Full-Stack Web Developer',
+  description: () => content.value?.personal.summary
+    ?? 'Full-stack developer building and maintaining production web applications.',
+  image: () => content.value?.personal.photo,
+  type: 'profile',
+})
 
 const yearsActive = computed(() => {
   const earliest = content.value?.experience
@@ -14,58 +20,41 @@ const yearsActive = computed(() => {
   return earliest ? Math.max(1, new Date().getFullYear() - earliest) : 2
 })
 
-const topSkills = computed(() => (content.value?.skills ?? []).slice(0, 10))
-
-useSeoMeta({ title: '' })
+// Featured first, then the rest, so the projects slide is never empty-looking.
+const orderedProjects = computed(() => {
+  const all = content.value?.projects ?? []
+  const featured = useFeaturedProjects(content).value
+  const rest = all.filter((project) => !featured.some((f) => f.id === project.id))
+  return [...featured, ...rest]
+})
 </script>
 
 <template>
   <div v-if="content">
-    <HeroPanel
-      :personal="content.personal"
-      :years-active="yearsActive"
-      :project-count="content.projects.length"
-    />
+    <PortfolioDeck :name="content.personal.name">
+      <template #home>
+        <SlideHome
+          :personal="content.personal"
+          :years-active="yearsActive"
+          :project-count="content.projects.length"
+        />
+      </template>
 
-    <CurrentWorkPanel :items="activeWork" />
+      <template #projects>
+        <SlideProjects :projects="orderedProjects" :skills="content.skills" />
+      </template>
 
-    <section v-if="featured.length" class="shell py-14">
-      <SectionHeading
-        title="Selected work"
-        description="A few things worth opening. The full list lives on the projects page."
-        to="/projects"
-        link-label="All projects"
-      />
-      <div class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-        <ProjectCard v-for="project in featured" :key="project.id" :project="project" :skills="content.skills" />
-      </div>
-    </section>
+      <template #experience>
+        <SlideExperience :experience="content.experience" :skills="content.skills" />
+      </template>
 
-    <section v-if="topSkills.length" class="shell py-14">
-      <SectionHeading title="Working stack" to="/stack" link-label="Everything I use" />
-      <ul class="flex flex-wrap gap-2">
-        <li
-          v-for="skill in topSkills"
-          :key="skill.id"
-          class="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-content"
-        >
-          <img v-if="skill.icon" :src="skill.icon" alt="" width="18" height="18" loading="lazy" class="h-[18px] w-[18px]" />
-          {{ skill.name }}
-        </li>
-      </ul>
-    </section>
+      <template #stack>
+        <SlideStack :skills="content.skills" />
+      </template>
 
-    <section class="shell py-14">
-      <div class="surface flex flex-col items-start gap-5 p-7 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 class="text-xl font-semibold text-content-strong">Hiring for a full-stack role?</h2>
-          <p class="lede mt-2">Send the brief and I'll tell you honestly whether I'm the right fit.</p>
-        </div>
-        <a :href="`mailto:${content.personal.email}`" class="btn-primary shrink-0">
-          <AppIcon name="mail" :size="16" />
-          {{ content.personal.email }}
-        </a>
-      </div>
-    </section>
+      <template #certifications>
+        <SlideCertifications :certifications="content.certifications" />
+      </template>
+    </PortfolioDeck>
   </div>
 </template>

@@ -7,15 +7,17 @@ import type { PortfolioContent } from '#shared/types'
 export function usePortfolio() {
   return useFetch<PortfolioContent>('/api/content', {
     key: 'portfolio-content',
-    default: () => null,
+    // Nuxt's useFetch overload resolves DefaultT to `undefined` when the
+    // factory data type is untyped; the cast keeps the null default at runtime.
+    default: (() => null) as unknown as () => undefined,
     getCachedData: (key, nuxtApp) => nuxtApp.payload.data[key] ?? nuxtApp.static.data[key],
   })
 }
 
-export function useFeaturedProjects(content: Ref<PortfolioContent | null>) {
+export function useFeaturedProjects(content: Ref<PortfolioContent | null | undefined>) {
   return computed(() => content.value?.projects.filter((p) => p.featured) ?? [])
 }
 
-export function useActiveWork(content: Ref<PortfolioContent | null>) {
+export function useActiveWork(content: Ref<PortfolioContent | null | undefined>) {
   return computed(() => (content.value?.currentWork ?? []).filter((w) => w.active).slice(0, 2))
 }

@@ -3,12 +3,14 @@ import type { Personal } from '#shared/types'
 
 const props = defineProps<{ personal: Personal }>()
 
+// The site is a single deck at `/`; from the project pages these jump to the
+// matching slide rather than a separate route.
 const routes = [
   { to: '/', label: 'Home' },
-  { to: '/experience', label: 'Experience' },
-  { to: '/projects', label: 'Projects' },
-  { to: '/stack', label: 'Stack' },
-  { to: '/certifications', label: 'Certifications' },
+  { to: '/?section=experience', label: 'Experience' },
+  { to: '/?section=projects', label: 'Projects' },
+  { to: '/?section=stack', label: 'Stack' },
+  { to: '/?section=certifications', label: 'Certifications' },
 ]
 
 const lifted = ref(false)
@@ -21,7 +23,12 @@ function onScroll() {
   lifted.value = window.scrollY > 8
 }
 
-onMounted(() => window.addEventListener('scroll', onScroll, { passive: true }))
+// Run once on mount so a page restored mid-scroll (refresh, back/forward)
+// starts with the correct header state instead of a stale default.
+onMounted(() => {
+  onScroll()
+  window.addEventListener('scroll', onScroll, { passive: true })
+})
 onUnmounted(() => window.removeEventListener('scroll', onScroll))
 </script>
 
