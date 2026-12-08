@@ -20,7 +20,7 @@ function signParams(params: Record<string, string>, secret: string): string {
 
 /**
  * Mints a short-lived signature so the browser can upload straight to
- * Cloudinary. The image bytes never touch this server — only the signature
+ * Cloudinary. The image bytes never touch this server; only the signature
  * does, which is what keeps uploads off the server's bandwidth and memory.
  *
  * Only the signed-in admin may request one, mirroring the Firebase Storage
@@ -69,7 +69,7 @@ export default defineEventHandler(async (event) => {
   const folder = sanitiseFolder(body?.folder)
 
   // Every parameter sent to Cloudinary except `file`, `api_key` and
-  // `signature` must be signed — including public_id. Generating it here keeps
+  // `signature` must be signed, including public_id. Generating it here keeps
   // the client from having to reproduce these rules.
   const timestamp = Math.floor(Date.now() / 1000)
   const publicId = `${timestamp}-${slugify(body?.name ?? 'asset')}`

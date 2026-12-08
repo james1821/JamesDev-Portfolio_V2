@@ -30,7 +30,7 @@ async function loadEnv() {
       env[key] = rawValue.replace(/^["']|["']$/g, '')
     }
   } catch {
-    // No .env — rely on the process environment.
+    // No .env file: rely on the process environment.
   }
   return env
 }
@@ -64,7 +64,7 @@ async function uploadOne(file, env, folder) {
   const timestamp = Math.floor(Date.now() / 1000)
   const publicId = `${timestamp}-${slugify(basename(absolute))}`
   // Every parameter sent to Cloudinary except file/api_key/signature must be
-  // signed — public_id included, or Cloudinary rejects the request.
+  // signed: public_id included, or Cloudinary rejects the request.
   const signature = signParams(
     { timestamp: String(timestamp), folder, public_id: publicId },
     env.CLOUDINARY_API_SECRET,

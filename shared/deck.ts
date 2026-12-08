@@ -28,7 +28,7 @@ export function previousIndex(current: number, total: number): number {
 
 /**
  * Turns a URL `section` value into an index. Unknown or missing values fall
- * back to the first slide rather than throwing — deep links are user input.
+ * back to the first slide rather than throwing, because deep links are user input.
  */
 export function resolveSectionIndex(
   sections: readonly DeckSection[],

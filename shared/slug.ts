@@ -13,7 +13,7 @@ export function slugify(value: string): string {
 
 /**
  * The slug for a project's detail page. An explicit slug wins, falling back to
- * the title, then the record id — so every project has a usable URL even
+ * the title, then the record id, so every project has a usable URL even
  * before anyone edits it.
  */
 export function projectSlug(project: { id: string; title: string; slug?: string }): string {

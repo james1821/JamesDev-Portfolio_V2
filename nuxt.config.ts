@@ -13,7 +13,7 @@ export default defineNuxtConfig({
   routeRules: {
     // Public pages are prerendered and regenerated at most once a minute. The
     // old 3600 window meant an edit could take an hour to appear, because ISR
-    // caches the rendered page — not just the API response — for that long.
+    // caches the rendered page, not just the API response, for that long.
     '/': { isr: 60 },
     '/experience': { isr: 60 },
     '/projects': { isr: 60 },

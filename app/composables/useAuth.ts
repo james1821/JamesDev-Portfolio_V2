@@ -12,12 +12,12 @@ function isPermissionDenied(error: unknown): boolean {
 }
 
 /**
- * The dashboard has exactly one authorised account, matched by email — set in
+ * The dashboard has exactly one authorised account, matched by email, set in
  * NUXT_PUBLIC_ADMIN_EMAIL and mirrored in firestore.rules and storage.rules.
  * There is no claim-on-first-sign-in step and nothing to race: anyone else
  * who signs in is turned away immediately, with no write ever attempted.
  *
- * This check is for UX only. The real enforcement is server-side — Firestore
+ * This check is for UX only. The real enforcement is server-side: Firestore
  * and Storage reject writes from any other account regardless of what this
  * function decides, so a compromised or modified client can't grant itself
  * access.

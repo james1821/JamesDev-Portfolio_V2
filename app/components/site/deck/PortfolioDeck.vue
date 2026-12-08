@@ -70,7 +70,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
     <div
       class="deck-stage"
       role="region"
-      :aria-label="`${current.label} — section ${index + 1} of ${sections.length}`"
+      :aria-label="`${current.label}, section ${index + 1} of ${sections.length}`"
     >
       <!-- Side arrows: bare chevron heads, no circle, no stick. -->
       <button
@@ -151,7 +151,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 }
 
 /* Bare chevron heads pinned to the vertical centre of each edge. No circle, no
-   fill — just the glyph, so the slide art stays unobstructed. */
+   fill, just the glyph, so the slide art stays unobstructed. */
 .deck-side-arrow {
   position: absolute;
   top: 50%;

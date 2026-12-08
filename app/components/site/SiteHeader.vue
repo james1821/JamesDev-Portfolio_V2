@@ -15,7 +15,7 @@ const routes = [
 
 const lifted = ref(false)
 
-// The site's mark. Deliberately fixed, not derived from personal.name — a
+// The site's mark. Deliberately fixed, not derived from personal.name: a
 // logo shouldn't silently change if the display name is edited in settings.
 const LOGO_MARK = 'MJE'
 

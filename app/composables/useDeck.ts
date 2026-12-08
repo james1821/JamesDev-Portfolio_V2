@@ -23,7 +23,7 @@ export function useDeck() {
   const atStart = computed(() => index.value <= 0)
   const atEnd = computed(() => index.value >= total - 1)
 
-  // Reflect the slide in the URL without adding a history entry per step —
+  // Reflect the slide in the URL without adding a history entry per step,
   // otherwise back/forward would walk every slide instead of leaving the site.
   function goTo(next: number, options: { replace?: boolean } = {}) {
     const target = Math.min(Math.max(next, 0), total - 1)

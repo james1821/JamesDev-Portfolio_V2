@@ -15,12 +15,12 @@ six values into the `NUXT_PUBLIC_FIREBASE_*` variables.
 **Service account** → Project settings → Service accounts → **Generate new
 private key**. From the downloaded JSON take `client_email` and `private_key`
 into `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY`. `FIREBASE_PROJECT_ID`
-is optional — the server falls back to `NUXT_PUBLIC_FIREBASE_PROJECT_ID` — and
+is optional: the server falls back to `NUXT_PUBLIC_FIREBASE_PROJECT_ID`, and
 only needs setting if the service account lives in a different project.
 
 > Keep `FIREBASE_PRIVATE_KEY` wrapped in double quotes with its `\n` escapes
 > intact. `server/utils/firebaseAdmin.ts` converts them back to real newlines.
-> Delete the downloaded JSON once the values are in your host — it is a
+> Delete the downloaded JSON once the values are in your host; it is a
 > full-access credential.
 
 ## 3. Verify the build locally
@@ -48,7 +48,7 @@ firebase deploy --only firestore:rules,storage:rules
 ```
 
 **Publish these before you ever sign in.** Both rule files check
-`request.auth.token.email` against a hardcoded address — open
+`request.auth.token.email` against a hardcoded address; open
 `firestore.rules` and `storage.rules` and change `jamesespinosamark@gmail.com`
 to your own Google account's email in both files before publishing. Without
 published rules, Firestore starts in locked mode and every request is denied,
@@ -90,7 +90,7 @@ configuration → Environment variables.
 If you want no server at all, `npm run generate` prerenders the public routes
 into `.output/public` and remembers them for ISR-style revalidation. There is
 then no `/api/content` at runtime, so the content baked in at build time is what
-visitors see — you would need to redeploy after editing content. The dashboard
+visitors see, so you would need to redeploy after editing content. The dashboard
 would be dead weight in this mode, since it is client-only and would have no
 server-generated content to fall back on.
 
@@ -114,7 +114,7 @@ single most common cause of a popup that opens and immediately closes.
 
 Visit `https://your-domain.com/admin` and sign in with the Google account you
 put in `NUXT_PUBLIC_ADMIN_EMAIL` and both rule files. Any other account is
-turned away automatically — there's no claiming step to race.
+turned away automatically; there's no claiming step to race.
 
 Then on the overview screen press **Import starter content** to populate
 Firestore, and edit from there.
@@ -135,7 +135,7 @@ match, or the new account will sign in but every write will be rejected.
 
 ## Optional: correcting the Git author email
 
-Your existing 25 commits carry `jamesespinosamark.com` — missing its `@`, so
+Your existing 25 commits carry `jamesespinosamark.com`, missing its `@`, so
 GitHub cannot link them to your account. The local repo is now configured
 correctly, so **new** commits are fine.
 

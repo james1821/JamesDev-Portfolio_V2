@@ -5,7 +5,7 @@
  *
  * Only Firestore-backed records appear here. skills, experience and
  * certifications have no documents in Firestore, so they render from
- * server/utils/seedContent.ts — that file is updated separately.
+ * server/utils/seedContent.ts, which is updated separately.
  */
 export const CLOUDINARY_CLOUD = 'hsrrhom1'
 

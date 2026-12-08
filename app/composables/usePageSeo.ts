@@ -5,7 +5,7 @@ export const DEFAULT_OG_IMAGE = '/og-default.png'
 type MaybeGetter<T> = T | (() => T)
 
 export interface PageSeoOptions {
-  /** Page title without the site name — the app-level titleTemplate appends it. */
+  /** Page title without the site name, which the app-level titleTemplate appends. */
   title: MaybeGetter<string>
   description: MaybeGetter<string>
   /** Route path used to build the canonical URL, e.g. "/projects". */

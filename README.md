@@ -1,4 +1,4 @@
-# Mark James Espinosa — Portfolio
+# Mark James Espinosa Portfolio
 
 A Nuxt 4 portfolio whose content lives in Firestore and is edited from a
 single-user dashboard at `/admin`. Pages are server-rendered and cached; the
@@ -8,7 +8,7 @@ dashboard is the only place the Firebase web SDK loads.
 
 - **Nuxt 4** (Vue 3, TypeScript, Nitro)
 - **Tailwind CSS** with a project-specific token set in `app/assets/css/main.css`
-- **Firebase** — Authentication (Google), Firestore, Cloud Storage
+- **Firebase**: Authentication (Google), Firestore, Cloud Storage
 - **@nuxt/image** for remote image optimisation
 - **Vitest** + `@nuxt/test-utils` for unit tests
 
@@ -73,9 +73,9 @@ The public site never loads the Firebase web SDK. Pages fetch one cached JSON
 payload from the server:
 
 ```
-Visitor ──► Nuxt page ──► GET /api/content ──► Firebase Admin SDK ──► Firestore
+Visitor -> Nuxt page -> GET /api/content -> Firebase Admin SDK -> Firestore
                             (300s SWR cache)          │
-                                                      └─► seedContent.ts (fallback)
+                                                      +-> seedContent.ts (fallback)
 ```
 
 `/api/content` falls back per collection: if Firestore has no documents for
@@ -87,7 +87,7 @@ The dashboard is client-only (`/admin/**` is `ssr: false`), so Vite keeps the
 Firebase SDK in chunks public visitors never download:
 
 ```
-Admin ──► /admin (SPA) ──► Firebase Web SDK ──► Firestore + Storage
+Admin -> /admin (SPA) -> Firebase Web SDK -> Firestore + Storage
                               (Security Rules enforce admin-only writes)
 ```
 
@@ -111,12 +111,12 @@ before the cached page regenerates.
 
 | Endpoint | Method | Returns |
 |---|---|---|
-| `/api/content` | GET | `PortfolioContent` — `personal` plus the five content collections, sorted by `order` |
+| `/api/content` | GET | `PortfolioContent`: `personal` plus the five content collections, sorted by `order` |
 | `/api/seed-data` | GET | The bundled starter dataset, so the dashboard can write it without shipping a duplicate copy in the client bundle |
 | `/robots.txt` | GET | Generated from `shared/seo.ts`; allows the site, disallows `/admin`, points at the sitemap |
 | `/sitemap.xml` | GET | Generated from `shared/seo.ts`; every public route, never `/admin` |
 
-There is no upload endpoint — file uploads go straight from the browser to Cloud
+There is no upload endpoint: file uploads go straight from the browser to Cloud
 Storage via the web SDK.
 
 ## Firestore collections
@@ -138,8 +138,8 @@ which the dashboard manages with move up/down buttons.
 
 | Path | Accepts |
 |---|---|
-| `images/` | JPG, PNG, WebP, GIF — under 5 MB |
-| `resume/` | PDF — under 10 MB |
+| `images/` | JPG, PNG, WebP, GIF, under 5 MB |
+| `resume/` | PDF, under 10 MB |
 
 Reads are public. Writes require the admin account, and the type and size limits
 are enforced in `storage.rules` as well as checked client-side in
@@ -159,8 +159,8 @@ function isAdmin() {
 ```
 
 The same function appears in `firestore.rules` and `storage.rules`. Any other
-Google account can complete sign-in — Firebase Authentication has no concept of
-this restriction — but every write to a content collection is rejected
+Google account can complete sign-in. Firebase Authentication has no concept of
+this restriction, but every write to a content collection is rejected
 server-side.
 
 `app/composables/useAuth.ts` compares the signed-in email with
@@ -178,7 +178,7 @@ All three must match.
 Copy `.env.example` to `.env`; each variable there is annotated with where to
 find its value.
 
-**Public** — compiled into the client bundle, safe to expose because Security
+**Public**: compiled into the client bundle, safe to expose because Security
 Rules do the enforcing:
 
 - `NUXT_PUBLIC_FIREBASE_API_KEY`
@@ -189,16 +189,16 @@ Rules do the enforcing:
 - `NUXT_PUBLIC_FIREBASE_APP_ID`
 - `NUXT_PUBLIC_ADMIN_EMAIL`
 
-**Server-only** — the service account, never commit:
+**Server-only**: the service account, never commit:
 
-- `FIREBASE_CLIENT_EMAIL` — service account email
-- `FIREBASE_PRIVATE_KEY` — service account PEM, quoted with `\n` escapes intact
-- `FIREBASE_PROJECT_ID` — optional; falls back to
+- `FIREBASE_CLIENT_EMAIL`: service account email
+- `FIREBASE_PRIVATE_KEY`: service account PEM, quoted with `\n` escapes intact
+- `FIREBASE_PROJECT_ID`: optional; falls back to
   `NUXT_PUBLIC_FIREBASE_PROJECT_ID`
 
 **Site**
 
-- `SITE_URL` — canonical URLs, Open Graph URLs, sitemap and robots output; also
+- `SITE_URL`: canonical URLs, Open Graph URLs, sitemap and robots output; also
   exposed to the client. Defaults to `http://localhost:3000`
 
 ### Do you need the service account?
@@ -208,10 +208,10 @@ service account is incomplete, so here is what changes:
 
 | | With the service account | Without |
 |---|---|---|
-| Public pages | Render Firestore content | Render the bundled starter content — **dashboard edits never appear** |
-| Dashboard | Works | Works — it uses the web SDK |
-| Uploads | Work | Work — client-side, public bucket |
-| `/sitemap.xml`, `/robots.txt` | Work | Work — they only need `SITE_URL` |
+| Public pages | Render Firestore content | Render the bundled starter content; **dashboard edits never appear** |
+| Dashboard | Works | Works; it uses the web SDK |
+| Uploads | Work | Work; client-side, public bucket |
+| `/sitemap.xml`, `/robots.txt` | Work | Work; they only need `SITE_URL` |
 
 The site keeps building and rendering, which is the trap: it looks healthy while
 quietly serving starter content. Set the two variables on any deployment where
