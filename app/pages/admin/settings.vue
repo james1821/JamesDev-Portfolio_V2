@@ -13,6 +13,8 @@ const EMPTY: Personal & { resumeText?: string } = {
 const site = useConfigDoc('site', EMPTY)
 const assistant = useConfigDoc('assistant', { resumeText: '' })
 
+const { isAdvanced } = useAdminMode()
+
 const { uploadResume, uploading, progress, error: uploadError } = useUpload()
 const resumePicker = ref<HTMLInputElement | null>(null)
 
@@ -52,23 +54,25 @@ async function onResumePick(event: Event) {
             <label for="s-email" class="field-label">Email</label>
             <input id="s-email" v-model="site.data.value.email" type="email" class="field" required />
           </div>
-          <div>
-            <label for="s-location" class="field-label">Location</label>
-            <input id="s-location" v-model="site.data.value.location" class="field" placeholder="Philippines · Remote" />
-          </div>
-          <div>
-            <label for="s-availability" class="field-label">Availability badge</label>
-            <input id="s-availability" v-model="site.data.value.availability" class="field" placeholder="Open to full-stack roles" />
-            <p class="mt-1.5 text-2xs text-content-muted">Leave empty to hide the badge above your name.</p>
-          </div>
-          <div>
-            <label for="s-linkedin" class="field-label">LinkedIn URL</label>
-            <input id="s-linkedin" v-model="site.data.value.linkedin" type="url" class="field" />
-          </div>
-          <div>
-            <label for="s-github" class="field-label">GitHub URL</label>
-            <input id="s-github" v-model="site.data.value.github" type="url" class="field" />
-          </div>
+          <template v-if="isAdvanced">
+            <div>
+              <label for="s-location" class="field-label">Location</label>
+              <input id="s-location" v-model="site.data.value.location" class="field" placeholder="Philippines · Remote" />
+            </div>
+            <div>
+              <label for="s-availability" class="field-label">Availability badge</label>
+              <input id="s-availability" v-model="site.data.value.availability" class="field" placeholder="Open to full-stack roles" />
+              <p class="mt-1.5 text-2xs text-content-muted">Leave empty to hide the badge above your name.</p>
+            </div>
+            <div>
+              <label for="s-linkedin" class="field-label">LinkedIn URL</label>
+              <input id="s-linkedin" v-model="site.data.value.linkedin" type="url" class="field" />
+            </div>
+            <div>
+              <label for="s-github" class="field-label">GitHub URL</label>
+              <input id="s-github" v-model="site.data.value.github" type="url" class="field" />
+            </div>
+          </template>
         </div>
 
         <div>
@@ -76,6 +80,11 @@ async function onResumePick(event: Event) {
           <textarea id="s-summary" v-model="site.data.value.summary" rows="5" class="field resize-y" required />
           <p class="mt-1.5 text-2xs text-content-muted">Used in the hero, the meta description and the assistant's record.</p>
         </div>
+
+        <p v-if="!isAdvanced" class="text-2xs text-content-muted">
+          Location, availability, and social links are hidden in Simple mode.
+          Switch to Advanced in the sidebar to edit them.
+        </p>
 
         <div>
           <span class="field-label">Portrait</span>
@@ -145,7 +154,7 @@ async function onResumePick(event: Event) {
       </form>
     </section>
 
-    <section>
+    <section v-if="isAdvanced">
       <h2 class="text-lg font-semibold text-content-strong">Assistant knowledge</h2>
       <p class="lede mt-1 text-sm">
         Paste your resume text here. The assistant already knows your projects, roles and skills from the

@@ -72,7 +72,7 @@ onMounted(loadCounts)
         Welcome back{{ user?.displayName ? `, ${user.displayName.split(' ')[0]}` : '' }}
       </h1>
       <p class="lede mt-1 text-sm">
-        You own this dashboard. Changes appear on the public site within five minutes, or immediately after a redeploy.
+        You own this dashboard. Changes appear on the public site within a minute, or immediately after a redeploy.
       </p>
     </div>
 

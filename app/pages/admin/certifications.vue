@@ -7,9 +7,9 @@ const fields: FieldSchema[] = [
   { key: 'title', label: 'Title', type: 'text', required: true },
   { key: 'issuer', label: 'Issuer', type: 'text', required: true },
   { key: 'date', label: 'Date earned', type: 'text', required: true, placeholder: 'August 2023' },
-  { key: 'issuerLogo', label: 'Issuer logo', type: 'image' },
-  { key: 'description', label: 'What it covered', type: 'textarea' },
-  { key: 'link', label: 'Credential URL', type: 'url', placeholder: 'https://' },
+  { key: 'issuerLogo', label: 'Issuer logo', type: 'image', advanced: true },
+  { key: 'description', label: 'What it covered', type: 'textarea', advanced: true },
+  { key: 'link', label: 'Credential URL', type: 'url', advanced: true, placeholder: 'https://' },
 ]
 </script>
 

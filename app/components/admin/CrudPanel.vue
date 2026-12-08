@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CollectionName } from '#shared/types'
+import type { CollectionName, Project } from '#shared/types'
 import type { FieldSchema } from './FormField.vue'
 
 interface Record {
@@ -19,10 +19,28 @@ const props = defineProps<{
   imageKey?: string
   /** Hard cap on records, used by the two-item Currently Working On section. */
   max?: number
+  /** Projects available to the `project` picker field. */
+  projects?: Project[]
+  /**
+   * When a `project` field changes, copy these field keys off the chosen
+   * project so the card starts pre-filled instead of blank.
+   */
+  fillFromProject?: string[]
 }>()
 
 const { items, loading, error, create, update, remove, move, nextOrder } =
   useAdminCollection<Record>(props.collection)
+
+const { isAdvanced } = useAdminMode()
+
+// Simple mode trims the form to the fields that are required or always useful.
+// Filtering happens at render time, so values already saved on a hidden field
+// stay on the record and are never written back as empty.
+const visibleFields = computed(() =>
+  isAdvanced.value ? props.fields : props.fields.filter((field) => !field.advanced),
+)
+
+const hiddenCount = computed(() => props.fields.length - visibleFields.value.length)
 
 const editing = ref<Record | null>(null)
 const formOpen = ref(false)
@@ -33,10 +51,52 @@ const formError = ref('')
 
 const atCapacity = computed(() => Boolean(props.max && items.value.length >= props.max))
 
+/**
+ * Fills the card from the chosen project so linking one doesn't mean retyping
+ * its title and description. Only overwrites blank fields, unless the user is
+ * explicitly picking a different project.
+ */
+function fillFrom(source: Project, options: { overwrite: boolean }) {
+  if (!props.fillFromProject?.length) return
+  for (const key of props.fillFromProject) {
+    const value = (source as unknown as { [key: string]: unknown })[key]
+    if (value === undefined) continue
+    const current = draft.value[key]
+    const isBlank = Array.isArray(current)
+      ? current.length === 0
+      : String(current ?? '').trim() === ''
+    if (isBlank || options.overwrite) draft.value[key] = value
+  }
+}
+
+/**
+ * Single write path for every field. A `project` field additionally copies the
+ * mapped keys off the chosen project, which is why this can't be plain v-model:
+ * the previous id has to be read before the new one lands.
+ */
+function setField(field: FieldSchema, value: unknown) {
+  const previous = draft.value[field.key]
+  draft.value[field.key] = value
+
+  if (field.type !== 'project') return
+  const id = String(value ?? '')
+  if (!id) return
+
+  const project = props.projects?.find((p) => p.id === id)
+  if (!project) return
+
+  fillFrom(project, { overwrite: Boolean(previous) && previous !== id })
+}
+
 function blank(): Record {
   const record: Record = { id: '', order: nextOrder() }
+  const ARRAY_TYPES = ['tags', 'lines', 'paragraphs', 'gallery']
   for (const field of props.fields) {
-    record[field.key] = field.type === 'tags' ? [] : field.type === 'toggle' ? false : ''
+    record[field.key] = ARRAY_TYPES.includes(field.type)
+      ? []
+      : field.type === 'toggle'
+        ? false
+        : ''
   }
   return record
 }
@@ -127,13 +187,20 @@ async function confirmRemove(id: string) {
 
       <div class="grid gap-5 sm:grid-cols-2">
         <FormField
-          v-for="field in fields"
+          v-for="field in visibleFields"
           :key="field.key"
-          v-model="draft[field.key]"
+          :model-value="draft[field.key]"
           :field="field"
-          :class="['textarea', 'image'].includes(field.type) ? 'sm:col-span-2' : ''"
+          :projects="projects"
+          :class="['textarea', 'image', 'lines', 'paragraphs', 'gallery'].includes(field.type) ? 'sm:col-span-2' : ''"
+          @update:model-value="setField(field, $event)"
         />
       </div>
+
+      <p v-if="hiddenCount" class="text-2xs text-content-muted">
+        {{ hiddenCount }} optional {{ hiddenCount === 1 ? 'field is' : 'fields are' }} hidden in Simple mode.
+        Switch to Advanced in the sidebar to edit {{ hiddenCount === 1 ? 'it' : 'them' }}.
+      </p>
 
       <p v-if="formError" class="text-sm text-danger">{{ formError }}</p>
 
