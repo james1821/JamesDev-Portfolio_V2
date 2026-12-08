@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import type { Project, Skill } from '#shared/types'
 import { findTechIcon } from '../../utils/techIcon'
+import { externalUrl } from '#shared/link'
 
-defineProps<{ project: Project; skills?: Skill[] }>()
+const props = defineProps<{ project: Project; skills?: Skill[] }>()
+
+// A URL typed without a scheme would otherwise resolve against this site.
+const demoHref = computed(() => externalUrl(props.project.demo))
+const sourceHref = computed(() => externalUrl(props.project.github))
 </script>
 
 <template>
@@ -12,10 +17,10 @@ defineProps<{ project: Project; skills?: Skill[] }>()
       <p class="lede mt-4">{{ project.description }}</p>
     </header>
 
-    <div class="mt-6 flex flex-wrap gap-2">
+    <div v-if="demoHref || sourceHref" class="mt-6 flex flex-wrap gap-2">
       <a
-        v-if="project.demo"
-        :href="project.demo"
+        v-if="demoHref"
+        :href="demoHref"
         target="_blank"
         rel="noopener"
         class="btn-primary btn-sm"
@@ -24,14 +29,14 @@ defineProps<{ project: Project; skills?: Skill[] }>()
         Live site
       </a>
       <a
-        v-if="project.github"
-        :href="project.github"
+        v-if="sourceHref"
+        :href="sourceHref"
         target="_blank"
         rel="noopener"
         class="btn-secondary btn-sm"
       >
         <AppIcon name="github" :size="15" />
-        Source
+        Source code
       </a>
     </div>
 

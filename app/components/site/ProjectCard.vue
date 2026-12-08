@@ -2,10 +2,13 @@
 import type { Project, Skill } from '#shared/types'
 import { findTechIcon } from '../../utils/techIcon'
 import { projectSlug } from '#shared/slug'
+import { externalUrl } from '#shared/link'
 
 const props = defineProps<{ project: Project; skills?: Skill[]; eager?: boolean }>()
 
 const to = computed(() => `/projects/${projectSlug(props.project)}`)
+const demoHref = computed(() => externalUrl(props.project.demo))
+const sourceHref = computed(() => externalUrl(props.project.github))
 </script>
 
 <template>
@@ -19,6 +22,8 @@ const to = computed(() => `/projects/${projectSlug(props.project)}`)
         height="405"
         sizes="100vw sm:50vw lg:33vw"
         :loading="eager ? 'eager' : 'lazy'"
+        decoding="async"
+        :fetchpriority="eager ? 'high' : 'auto'"
         class="h-full w-full object-cover transition duration-500 ease-out group-hover:scale-[1.03]"
       />
     </NuxtLink>
@@ -50,13 +55,13 @@ const to = computed(() => `/projects/${projectSlug(props.project)}`)
           <AppIcon name="arrow" :size="15" />
           Details
         </NuxtLink>
-        <a v-if="project.demo" :href="project.demo" target="_blank" rel="noopener" class="btn-primary btn-sm flex-1">
+        <a v-if="demoHref" :href="demoHref" target="_blank" rel="noopener" class="btn-primary btn-sm flex-1">
           <AppIcon name="external" :size="15" />
           Live site
         </a>
         <a
-          v-else-if="project.github"
-          :href="project.github"
+          v-else-if="sourceHref"
+          :href="sourceHref"
           target="_blank"
           rel="noopener"
           class="btn-primary btn-sm flex-1"
