@@ -3,7 +3,7 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   devServer: { host: '0.0.0.0', port: 3000 },
 
-  modules: ['@nuxtjs/tailwindcss', '@nuxt/image'],
+  modules: ['@nuxtjs/tailwindcss', '@nuxt/image', '@nuxt/fonts'],
   components: [{ path: '~/components', pathPrefix: false }],
   css: ['~/assets/css/main.css'],
 
@@ -11,17 +11,18 @@ export default defineNuxtConfig({
   experimental: { payloadExtraction: true },
 
   routeRules: {
-    // Public pages are prerendered at build time and revalidated hourly by the
-    // content API's own cache, so visitors never wait on Firestore.
-    '/': { isr: 3600 },
-    '/experience': { isr: 3600 },
-    '/projects': { isr: 3600 },
-    '/stack': { isr: 3600 },
-    '/certifications': { isr: 3600 },
+    // Public pages are prerendered and regenerated at most once a minute. The
+    // old 3600 window meant an edit could take an hour to appear, because ISR
+    // caches the rendered page — not just the API response — for that long.
+    '/': { isr: 60 },
+    '/experience': { isr: 60 },
+    '/projects': { isr: 60 },
+    '/stack': { isr: 60 },
+    '/certifications': { isr: 60 },
     // The dashboard is client-only: it keeps the Firebase web SDK out of the
     // server bundle and out of every public page's payload.
-    '/admin/**': { ssr: false, robots: false },
-    '/api/content': { cache: { maxAge: 300, swr: true } },
+    '/admin/**': { ssr: false },
+    '/api/content': { cache: { maxAge: 30, swr: true } },
   },
 
   app: {
@@ -35,12 +36,6 @@ export default defineNuxtConfig({
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
         { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
-        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        {
-          rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap',
-        },
       ],
     },
     pageTransition: { name: 'route-fade', mode: 'out-in' },
@@ -50,7 +45,16 @@ export default defineNuxtConfig({
     quality: 76,
     format: ['webp', 'jpg'],
     screens: { xs: 360, sm: 640, md: 768, lg: 1024, xl: 1280 },
-    domains: ['firebasestorage.googleapis.com', 'i.ibb.co', 'cdn.jsdelivr.net', 'media.licdn.com'],
+    domains: ['firebasestorage.googleapis.com', 'i.ibb.co', 'cdn.jsdelivr.net', 'media.licdn.com', 'res.cloudinary.com'],
+  },
+
+  // Self-hosted and subset at build time, so the stylesheet never blocks render
+  // on a third-party request and the metric-adjusted fallbacks remove the shift.
+  fonts: {
+    families: [
+      { name: 'Outfit', provider: 'google', weights: [300, 400, 500, 600, 700] },
+      { name: 'Space Mono', provider: 'google', weights: [400, 700] },
+    ],
   },
 
   typescript: { strict: true, typeCheck: false },
@@ -68,9 +72,13 @@ export default defineNuxtConfig({
     firebaseProjectId: process.env.FIREBASE_PROJECT_ID || process.env.NUXT_PUBLIC_FIREBASE_PROJECT_ID || '',
     firebaseClientEmail: process.env.FIREBASE_CLIENT_EMAIL || '',
     firebasePrivateKey: process.env.FIREBASE_PRIVATE_KEY || '',
-    openrouterApiKey: process.env.OPENROUTER_API_KEY || '',
-    openrouterModel: process.env.OPENROUTER_MODEL || '',
-    assistantQuestionLimit: process.env.ASSISTANT_QUESTION_LIMIT || '5',
+
+    // Cloudinary hosts every uploaded asset. Only the cloud name and API key
+    // reach the browser (in the upload signature response); the secret stays
+    // here and is used solely to sign those uploads.
+    cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
+    cloudinaryApiKey: process.env.CLOUDINARY_API_KEY || '',
+    cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET || '',
     siteUrl: process.env.SITE_URL || 'http://localhost:3000',
 
     public: {
