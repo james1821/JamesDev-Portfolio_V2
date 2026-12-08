@@ -1,7 +1,24 @@
 <script setup lang="ts">
-import type { CurrentWork } from '#shared/types'
+import type { CurrentWork, Project } from '#shared/types'
+import { projectSlug } from '#shared/slug'
 
-defineProps<{ items: CurrentWork[] }>()
+const props = defineProps<{ items: CurrentWork[]; projects?: Project[] }>()
+
+/**
+ * A linked project wins over a raw `link`: the card should open the project's
+ * own page. Falls back to `item.link` when nothing is linked.
+ */
+function hrefFor(item: CurrentWork): string | null {
+  if (item.projectId) {
+    const project = props.projects?.find((p) => p.id === item.projectId)
+    if (project) return `/projects/${projectSlug(project)}`
+  }
+  return item.link || null
+}
+
+function isInternal(item: CurrentWork): boolean {
+  return Boolean(item.projectId && props.projects?.some((p) => p.id === item.projectId))
+}
 </script>
 
 <template>
@@ -35,6 +52,36 @@ defineProps<{ items: CurrentWork[] }>()
         <div class="p-5">
           <h3 class="font-medium text-content-strong">{{ item.title }}</h3>
           <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-content clamp-3">{{ item.description }}</p>
+
+          <ul v-if="item.bullets?.length" class="mt-4 space-y-1.5 border-t border-line pt-4">
+            <li
+              v-for="bullet in item.bullets"
+              :key="bullet"
+              class="flex gap-2 text-sm leading-relaxed text-content"
+            >
+              <span class="mt-[0.45rem] h-1 w-1 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+              <span>{{ bullet }}</span>
+            </li>
+          </ul>
+
+          <NuxtLink
+            v-if="hrefFor(item) && isInternal(item)"
+            :to="hrefFor(item)!"
+            class="btn-secondary btn-sm mt-4"
+          >
+            <AppIcon name="arrow" :size="15" />
+            View project
+          </NuxtLink>
+          <a
+            v-else-if="hrefFor(item)"
+            :href="hrefFor(item)!"
+            target="_blank"
+            rel="noopener"
+            class="btn-secondary btn-sm mt-4"
+          >
+            <AppIcon name="external" :size="15" />
+            View project
+          </a>
         </div>
       </article>
     </div>

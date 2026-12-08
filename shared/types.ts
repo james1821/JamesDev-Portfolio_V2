@@ -41,6 +41,14 @@ export interface Project {
   github: string
   featured: boolean
   order: number
+  /** URL segment for the detail page. Falls back to the title, then the id. */
+  slug?: string
+  /** Long-form write-up shown on the project page, one entry per paragraph. */
+  longDescription?: string[]
+  /** Screenshots for the project page, in display order. */
+  gallery?: string[]
+  /** What the project does, shown as a short checklist on the detail page. */
+  highlights?: string[]
 }
 
 export interface CurrentWork {
@@ -48,6 +56,15 @@ export interface CurrentWork {
   title: string
   description: string
   image: string
+  /** What's actually being worked on, shown as a short checklist. Optional. */
+  bullets?: string[]
+  /** Where the work lives — a demo, repo or write-up. Optional. */
+  link?: string
+  /**
+   * Links this card to an existing project. When set, the card points at that
+   * project's detail page and takes precedence over `link`.
+   */
+  projectId?: string
   active: boolean
   order: number
 }
