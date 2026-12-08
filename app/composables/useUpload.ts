@@ -13,43 +13,98 @@ function slugify(filename: string): string {
     .slice(0, 48)
 }
 
+interface UploadSignature {
+  cloudName: string
+  apiKey: string
+  timestamp: number
+  folder: string
+  publicId: string
+  signature: string
+}
+
+type ResourceType = 'image' | 'raw'
+
 export function useUpload() {
   const progress = ref(0)
   const uploading = ref(false)
   const error = ref('')
 
-  async function put(file: File, folder: string): Promise<string> {
-    const { storage } = useFirebase()
-    const { ref: storageRef, uploadBytesResumable, getDownloadURL } = await import('firebase/storage')
+  /**
+   * Asks our server for a Cloudinary signature. The id token proves the caller
+   * is the admin; the endpoint verifies it before signing.
+   */
+  async function signatureFor(folder: string, name: string): Promise<UploadSignature> {
+    const { auth } = useFirebase()
+    const idToken = await auth.currentUser?.getIdToken()
+    if (!idToken) throw new Error('Sign in again before uploading.')
 
-    const extension = file.name.split('.').pop()?.toLowerCase() ?? 'bin'
-    const path = `${folder}/${Date.now()}-${slugify(file.name)}.${extension}`
-    const task = uploadBytesResumable(storageRef(storage, path), file, {
-      contentType: file.type,
-      cacheControl: 'public, max-age=31536000, immutable',
+    return await $fetch<UploadSignature>('/api/upload/sign', {
+      method: 'POST',
+      body: { folder, name },
+      headers: { Authorization: `Bearer ${idToken}` },
     })
+  }
 
+  /**
+   * Posts the file straight to Cloudinary. XHR is used rather than fetch only
+   * because fetch still cannot report upload progress.
+   */
+  function postToCloudinary(
+    file: File,
+    sig: UploadSignature,
+    resourceType: ResourceType,
+  ): Promise<string> {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('api_key', sig.apiKey)
+    form.append('timestamp', String(sig.timestamp))
+    form.append('folder', sig.folder)
+    form.append('public_id', sig.publicId)
+    form.append('signature', sig.signature)
+
+    const endpoint = `https://api.cloudinary.com/v1_1/${sig.cloudName}/${resourceType}/upload`
+
+    return new Promise((resolve, reject) => {
+      const request = new XMLHttpRequest()
+      request.open('POST', endpoint)
+
+      request.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          progress.value = Math.round((event.loaded / event.total) * 100)
+        }
+      }
+
+      request.onload = () => {
+        try {
+          const body = JSON.parse(request.responseText)
+          if (request.status >= 200 && request.status < 300 && body.secure_url) {
+            resolve(body.secure_url as string)
+          } else {
+            reject(new Error(body?.error?.message ?? 'Cloudinary rejected the upload.'))
+          }
+        } catch {
+          reject(new Error('Could not read the upload response.'))
+        }
+      }
+
+      request.onerror = () => reject(new Error('The upload was interrupted.'))
+      request.send(form)
+    })
+  }
+
+  async function put(file: File, resourceType: ResourceType, folder: string): Promise<string> {
     uploading.value = true
     progress.value = 0
 
-    return new Promise((resolve, reject) => {
-      task.on(
-        'state_changed',
-        (snapshot) => {
-          progress.value = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100)
-        },
-        (err) => {
-          uploading.value = false
-          error.value = err.message
-          reject(err)
-        },
-        async () => {
-          uploading.value = false
-          progress.value = 100
-          resolve(await getDownloadURL(task.snapshot.ref))
-        },
-      )
-    })
+    try {
+      const sig = await signatureFor(folder, file.name)
+      return await postToCloudinary(file, sig, resourceType)
+    } catch (err) {
+      error.value = err instanceof Error ? err.message : 'Upload failed.'
+      throw err
+    } finally {
+      uploading.value = false
+    }
   }
 
   async function uploadImage(file: File): Promise<string> {
@@ -62,7 +117,7 @@ export function useUpload() {
       error.value = 'Images must be under 5 MB.'
       throw new Error(error.value)
     }
-    return put(file, 'images')
+    return put(file, 'image', 'portfolio/images')
   }
 
   async function uploadResume(file: File): Promise<string> {
@@ -75,7 +130,8 @@ export function useUpload() {
       error.value = 'The resume must be under 10 MB.'
       throw new Error(error.value)
     }
-    return put(file, 'resume')
+    // Cloudinary serves PDFs from the `raw` endpoint, not `image`.
+    return put(file, 'raw', 'portfolio/resume')
   }
 
   return { progress, uploading, error, uploadImage, uploadResume }

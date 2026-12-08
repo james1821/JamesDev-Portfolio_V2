@@ -11,7 +11,7 @@ export const seedContent: PortfolioContent = {
     title: 'Full-Stack Web Developer',
     summary:
       'Full-stack web developer with 2+ years building, optimising and maintaining production web applications. I work across Vue, Nuxt, Laravel and PHP, with a focus on performance profiling, OAuth integrations and turning Figma files into interfaces that hold up on real devices.',
-    photo: 'https://i.ibb.co/Jj4zk9jg/Screenshot-2026-06-07-112058.png',
+    photo: 'https://res.cloudinary.com/hsrrhom1/image/upload/v1796617349/portfolio/images/1796617348-screenshot-2026-06-07-112058.png',
     email: 'jamesespinosamark@gmail.com',
     linkedin: 'https://www.linkedin.com/in/mark-james-e-4b8146241',
     github: 'https://github.com/james1821',
@@ -53,7 +53,7 @@ export const seedContent: PortfolioContent = {
     {
       id: 'freelance',
       company: 'Freelance',
-      companyLogo: 'https://i.ibb.co/jv7MNFS1/Screenshot-2026-06-09-111001.png',
+      companyLogo: 'https://res.cloudinary.com/hsrrhom1/image/upload/v1796617356/portfolio/images/1796617356-screenshot-2026-06-09-111001.png',
       role: 'Web Developer',
       startDate: '2023',
       endDate: 'Present',
@@ -81,10 +81,25 @@ export const seedContent: PortfolioContent = {
       title: 'Handmade by Honey',
       description:
         'An e-commerce store for handcrafted and fresh flower arrangements. Customers get order customisation and a guided checkout; the owner gets a dashboard for products, customers, promo codes, analytics and shipping rules.',
-      image: 'https://i.ibb.co/nqPBDRhC/Screenshot-2026-06-10-084335.png',
+      image: 'https://res.cloudinary.com/hsrrhom1/image/upload/v1796617352/portfolio/images/1796617352-screenshot-2026-06-10-084335.png',
       tech: ['Nuxt', 'Supabase', 'PostgreSQL', 'Tailwind CSS'],
       demo: 'https://honey-flower-shop-v2-5srb.vercel.app',
       github: 'https://github.com/james1821/honey-flower-shop-V2/',
+      longDescription: [
+        'Handmade by Honey is a storefront for a small flower business that was previously taking every order over chat. The goal was to move the whole catalogue, customisation and checkout flow online without losing the personal touch that made customers come back.',
+        'Customers browse arrangements, pick a size and colour palette, add a note for the recipient, and check out in a guided flow that keeps shipping options tied to what is actually in stock. The owner gets a dashboard covering products, customers, promo codes, basic analytics and shipping rules, so day-to-day changes do not need a developer.',
+        'The store runs on Nuxt with Supabase behind it: Postgres for the catalogue and orders, row-level security for the admin surface, and edge functions for promo validation. Images are optimised at the edge so a page full of product photography still loads quickly on mobile.',
+      ],
+      highlights: [
+        'Guided checkout with order customisation and per-item notes',
+        'Owner dashboard for products, customers and promo codes',
+        'Shipping rules priced against live stock',
+        'Row-level security on every admin action',
+      ],
+      gallery: [
+        'https://res.cloudinary.com/hsrrhom1/image/upload/v1796617352/portfolio/images/1796617352-screenshot-2026-06-10-084335.png',
+        'https://images.unsplash.com/photo-1611532736597-de2d4265fba3?w=1280&q=75',
+      ],
       featured: true,
       order: 1,
     },
@@ -105,7 +120,7 @@ export const seedContent: PortfolioContent = {
       title: 'Witty Manager V2',
       description:
         'Added Google OAuth 2.0 sign-in through a Laravel API and shipped a Quick Menu that cut navigation depth to frequently used tools. Redesigned the login, signup and home screens for consistency across the platform.',
-      image: 'https://i.ibb.co/4nkfLm0m/Screenshot-2026-06-09-134144.png',
+      image: 'https://res.cloudinary.com/hsrrhom1/image/upload/v1796618911/portfolio/images/1796618910-screenshot-2026-06-09-134144.png',
       tech: ['Vue 2', 'TypeScript', 'Tailwind CSS', 'Laravel', 'MySQL'],
       demo: '',
       github: '',
@@ -118,7 +133,13 @@ export const seedContent: PortfolioContent = {
       id: 'portfolio-v3',
       title: 'This portfolio, v3',
       description: 'Rebuilding on Nuxt 4 with a Firebase-backed CMS and a retrieval-grounded assistant.',
-      image: 'https://i.ibb.co/nqPBDRhC/Screenshot-2026-06-10-084335.png',
+      image: 'https://res.cloudinary.com/hsrrhom1/image/upload/v1796617352/portfolio/images/1796617352-screenshot-2026-06-10-084335.png',
+      bullets: [
+        'Moving the CMS to Firestore with a typed content contract',
+        'Wiring a Simple / Advanced editor into the admin dashboard',
+        'Tuning ISR and image optimisation for fast first paint',
+      ],
+      link: 'https://github.com/james1821/',
       active: true,
       order: 1,
     },

@@ -1,7 +1,25 @@
 import { cert, getApps, initializeApp, type App } from 'firebase-admin/app'
+import { getAuth, type Auth } from 'firebase-admin/auth'
 import { getFirestore, type Firestore } from 'firebase-admin/firestore'
 
-let cached: Firestore | null = null
+let firestore: Firestore | null = null
+let auth: Auth | null = null
+
+/** Shared admin app, or null when service-account credentials are absent. */
+function adminApp(): App | null {
+  const config = useRuntimeConfig()
+  const projectId = config.firebaseProjectId
+  const clientEmail = config.firebaseClientEmail
+  // Most dashboards store the PEM with escaped newlines.
+  const privateKey = config.firebasePrivateKey?.replace(/\\n/g, '\n')
+
+  if (!projectId || !clientEmail || !privateKey) return null
+
+  return getApps()[0] ?? initializeApp({
+    credential: cert({ projectId, clientEmail, privateKey }),
+    projectId,
+  })
+}
 
 /**
  * Returns a Firestore instance, or null when service-account credentials are
@@ -9,22 +27,26 @@ let cached: Firestore | null = null
  * to the bundled seed data so the site still builds on a fresh clone.
  */
 export function useFirestore(): Firestore | null {
-  if (cached) return cached
+  if (firestore) return firestore
 
-  const config = useRuntimeConfig()
-  const projectId = config.firebaseProjectId
-  const clientEmail = config.firebaseClientEmail
-  // Vercel and most dashboards store the PEM with escaped newlines.
-  const privateKey = config.firebasePrivateKey?.replace(/\\n/g, '\n')
+  const app = adminApp()
+  if (!app) return null
 
-  if (!projectId || !clientEmail || !privateKey) return null
+  firestore = getFirestore(app)
+  firestore.settings({ ignoreUndefinedProperties: true })
+  return firestore
+}
 
-  const app: App = getApps()[0] ?? initializeApp({
-    credential: cert({ projectId, clientEmail, privateKey }),
-    projectId,
-  })
+/**
+ * Admin Auth, or null without credentials. Used to verify the caller really is
+ * the signed-in admin before handing out anything privileged.
+ */
+export function useAdminAuth(): Auth | null {
+  if (auth) return auth
 
-  cached = getFirestore(app)
-  cached.settings({ ignoreUndefinedProperties: true })
-  return cached
+  const app = adminApp()
+  if (!app) return null
+
+  auth = getAuth(app)
+  return auth
 }
