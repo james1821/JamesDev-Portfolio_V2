@@ -13,16 +13,29 @@
 six values into the `NUXT_PUBLIC_FIREBASE_*` variables.
 
 **Service account** → Project settings → Service accounts → **Generate new
-private key**. From the downloaded JSON take `project_id`, `client_email` and
-`private_key` into `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL` and
-`FIREBASE_PRIVATE_KEY`.
+private key**. From the downloaded JSON take `client_email` and `private_key`
+into `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY`. `FIREBASE_PROJECT_ID`
+is optional — the server falls back to `NUXT_PUBLIC_FIREBASE_PROJECT_ID` — and
+only needs setting if the service account lives in a different project.
 
 > Keep `FIREBASE_PRIVATE_KEY` wrapped in double quotes with its `\n` escapes
 > intact. `server/utils/firebaseAdmin.ts` converts them back to real newlines.
 > Delete the downloaded JSON once the values are in your host — it is a
 > full-access credential.
 
-## 3. Publish the security rules
+## 3. Verify the build locally
+
+Before deploying, confirm the project builds and the tests pass. The suite runs
+without any Firebase credentials, since `/api/content` falls back to the bundled
+starter content.
+
+```bash
+npm install
+npm test
+npm run build
+```
+
+## 4. Publish the security rules
 
 Both rule files are in the repo root. Either paste them into the console
 (Firestore → Rules, Storage → Rules) or use the CLI:
@@ -41,11 +54,6 @@ to your own Google account's email in both files before publishing. Without
 published rules, Firestore starts in locked mode and every request is denied,
 including your own.
 
-## 4. Get an OpenRouter key
-
-[openrouter.ai/keys](https://openrouter.ai/keys) — free, no card required. Set
-`OPENROUTER_API_KEY`. Leave `OPENROUTER_MODEL` empty to use the fallback chain.
-
 ## 5. Deploy to Vercel
 
 ```bash
@@ -57,10 +65,34 @@ Nuxt is detected automatically; no build settings to change. Then add every
 variable from `.env.example` under **Settings → Environment Variables**, for
 Production, Preview and Development. Redeploy so the build picks them up.
 
+### Cloudinary (uploaded images)
+
+Copy `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET`
+from the Cloudinary dashboard into the host's environment variables. The secret
+is server-only and is never sent to the browser.
+
+Uploads do **not** pass through the server: the dashboard asks
+`/api/upload/sign` for a signature (verified against your Firebase ID token),
+then the browser posts the file straight to Cloudinary. That keeps image bytes
+off your bandwidth and memory entirely. Firebase Storage is no longer used for
+new uploads, though existing `firebasestorage.googleapis.com` URLs keep working.
+
 ### Netlify
 
-Same flow. Build command `npm run build`, publish directory `dist`. Add the
-environment variables under Site configuration → Environment variables.
+Netlify runs the server build, not a static export. Use build command
+`npm run build` and publish directory `.output/public`, with the Nitro server
+functions taken from `.output/server` (the Netlify preset is selected by
+`@nuxt/nitro` at build time). Add the environment variables under Site
+configuration → Environment variables.
+
+### Static hosting
+
+If you want no server at all, `npm run generate` prerenders the public routes
+into `.output/public` and remembers them for ISR-style revalidation. There is
+then no `/api/content` at runtime, so the content baked in at build time is what
+visitors see — you would need to redeploy after editing content. The dashboard
+would be dead weight in this mode, since it is client-only and would have no
+server-generated content to fall back on.
 
 ### Anywhere with Node
 
@@ -91,9 +123,8 @@ Firestore, and edit from there.
 
 - [ ] `/` renders your content, not the starter fallback
 - [ ] `/admin` refuses a Google account other than yours
-- [ ] Uploading a JPG in Projects returns a `firebasestorage.googleapis.com` URL
+- [ ] Uploading a JPG in Projects returns a `res.cloudinary.com` URL
 - [ ] Replacing the resume changes every Resume button
-- [ ] The assistant answers, and cuts off after five questions
 - [ ] `/robots.txt` disallows `/admin`
 
 ## Transferring ownership

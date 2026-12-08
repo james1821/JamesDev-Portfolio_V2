@@ -1,39 +1,154 @@
 # Mark James Espinosa — Portfolio
 
-Nuxt 4 portfolio with a Firebase-backed CMS and a retrieval-grounded AI assistant.
+A Nuxt 4 portfolio whose content lives in Firestore and is edited from a
+single-user dashboard at `/admin`. Pages are server-rendered and cached; the
+dashboard is the only place the Firebase web SDK loads.
 
 ## Stack
 
 - **Nuxt 4** (Vue 3, TypeScript, Nitro)
-- **Tailwind CSS 3** with a project-specific token set
+- **Tailwind CSS** with a project-specific token set in `app/assets/css/main.css`
 - **Firebase** — Authentication (Google), Firestore, Cloud Storage
-- **OpenRouter** for the portfolio assistant
+- **@nuxt/image** for remote image optimisation
+- **Vitest** + `@nuxt/test-utils` for unit tests
 
-## How the data flows
+## Running locally
 
-The public site never loads the Firebase web SDK. Pages render on the server:
+```bash
+npm install
+cp .env.example .env     # Windows: copy .env.example .env
+npm run dev
+```
+
+Open `http://localhost:3000` (the dev server binds `0.0.0.0:3000`, set in
+`nuxt.config.ts`). The public site renders from the bundled starter content in
+`server/utils/seedContent.ts` until Firebase is configured, so a fresh clone
+runs without any credentials.
+
+To use the dashboard:
+
+1. Fill in the `NUXT_PUBLIC_FIREBASE_*` and `NUXT_PUBLIC_ADMIN_EMAIL`
+   variables from `.env.example` and restart the server.
+2. Visit `/admin` and sign in with the admin Google account.
+3. On the overview screen, press **Import starter content** to copy the bundled
+   records into Firestore, then edit them from the sections in the sidebar.
+
+If the public variables are missing, `/admin` shows a "Firebase is not
+configured" screen instead of the sign-in button. If only
+`NUXT_PUBLIC_ADMIN_EMAIL` is missing, it says no admin account is set.
+
+## Scripts
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Dev server on port 3000 |
+| `npm run build` | Production Nitro build into `.output` |
+| `npm run generate` | Static build, deployable from `.output/public` |
+| `npm run preview` | Serve the production build locally |
+| `npm run typecheck` | `vue-tsc` across the project |
+| `npm test` | Run the Vitest suite once |
+| `npm run test:watch` | Vitest in watch mode |
+
+`postinstall` runs `nuxt prepare` so `.nuxt` types exist after install.
+
+## Testing
+
+Tests are configured in `vitest.config.ts` and split by environment:
+
+| Path | Environment | Covers |
+|---|---|---|
+| `test/server/` | `node` | `/api/content` fallback and ordering, `/api/seed-data`, sitemap and robots builders |
+| `test/nuxt/` | `nuxt` | `usePortfolio`, `useFeaturedProjects`, `useActiveWork` |
+
+```bash
+npm test
+```
+
+Nuxt auto-imports are not available in the node environment, so server tests
+stub them with `vi.stubGlobal` before importing a handler.
+
+## How content flows
+
+The public site never loads the Firebase web SDK. Pages fetch one cached JSON
+payload from the server:
 
 ```
-Visitor ──► Nuxt page ──► /api/content ──► Firebase Admin SDK ──► Firestore
-                             (300s SWR cache)
+Visitor ──► Nuxt page ──► GET /api/content ──► Firebase Admin SDK ──► Firestore
+                            (300s SWR cache)          │
+                                                      └─► seedContent.ts (fallback)
 ```
 
-The dashboard is the only place the web SDK runs. `/admin/**` is configured
-`ssr: false`, so Vite splits the entire SDK into chunks that public visitors
-never download. Verified: the homepage ships ~244 KB of JS with no Firebase in it.
+`/api/content` falls back per collection: if Firestore has no documents for
+`skills`, `experience`, `projects` or `certifications`, that section renders the
+bundled starter data. `currentWork` is allowed to be empty and is not
+substituted. If a read throws, the whole response is the seed content.
+
+The dashboard is client-only (`/admin/**` is `ssr: false`), so Vite keeps the
+Firebase SDK in chunks public visitors never download:
 
 ```
 Admin ──► /admin (SPA) ──► Firebase Web SDK ──► Firestore + Storage
-                                (Security Rules enforce admin-only writes)
+                              (Security Rules enforce admin-only writes)
 ```
 
-Writes are authorised by Security Rules, not by application code. Even if
-someone bypassed the UI entirely, Firestore would reject the write.
+Writes are authorised by Security Rules, not application code. Bypassing the UI
+does not bypass the rules.
 
-## Admin ownership
+### Caching
 
-The dashboard has exactly one authorised account, matched by email — no
-claim step, nothing to race. The enforcement lives in the rules, not the app:
+Configured in `nuxt.config.ts`:
+
+- Public pages (`/`, `/experience`, `/projects`, `/stack`, `/certifications`)
+  use ISR with a 60-second revalidation window.
+- `/api/content` is cached for 30 seconds with stale-while-revalidate, on top
+  of the handler's own `defineCachedEventHandler` settings.
+- The dashboard is excluded from SSR and from indexing.
+
+After saving in the dashboard, the public site can lag by up to a minute
+before the cached page regenerates.
+
+## API routes and server endpoints
+
+| Endpoint | Method | Returns |
+|---|---|---|
+| `/api/content` | GET | `PortfolioContent` — `personal` plus the five content collections, sorted by `order` |
+| `/api/seed-data` | GET | The bundled starter dataset, so the dashboard can write it without shipping a duplicate copy in the client bundle |
+| `/robots.txt` | GET | Generated from `shared/seo.ts`; allows the site, disallows `/admin`, points at the sitemap |
+| `/sitemap.xml` | GET | Generated from `shared/seo.ts`; every public route, never `/admin` |
+
+There is no upload endpoint — file uploads go straight from the browser to Cloud
+Storage via the web SDK.
+
+## Firestore collections
+
+| Path | Written by | Contents |
+|---|---|---|
+| `config/site` | Admin | Name, title, summary, photo, email, LinkedIn, GitHub, resume URL, location, availability |
+| `projects` | Admin | `title, description, image, tech[], demo, github, featured, order` |
+| `experience` | Admin | `role, company, companyLogo, startDate, endDate, description, tech[], order` |
+| `skills` | Admin | `name, category, icon, order` |
+| `currentWork` | Admin | `title, description, image, active, order` |
+| `certifications` | Admin | `title, issuer, issuerLogo, date, description, link, order` |
+
+The field shapes are defined once in `shared/types.ts`. Every collection is
+publicly readable and admin-only for writes; records are sorted by `order`,
+which the dashboard manages with move up/down buttons.
+
+### Storage
+
+| Path | Accepts |
+|---|---|
+| `images/` | JPG, PNG, WebP, GIF — under 5 MB |
+| `resume/` | PDF — under 10 MB |
+
+Reads are public. Writes require the admin account, and the type and size limits
+are enforced in `storage.rules` as well as checked client-side in
+`app/composables/useUpload.ts`.
+
+## Admin access
+
+The dashboard has exactly one authorised account, matched by verified email.
+There is no claim-on-first-sign-in step:
 
 ```
 function isAdmin() {
@@ -43,160 +158,102 @@ function isAdmin() {
 }
 ```
 
-Firebase Auth ID tokens carry a verified email claim that Security Rules read
-directly — `request.auth.token.email`. Any other Google account can sign in
-successfully (Firebase Authentication doesn't know about this restriction) but
-every read and write it attempts to `config/*`, `projects`, `experience`,
-`skills`, `currentWork` and `certifications` is rejected server-side.
+The same function appears in `firestore.rules` and `storage.rules`. Any other
+Google account can complete sign-in — Firebase Authentication has no concept of
+this restriction — but every write to a content collection is rejected
+server-side.
 
-`useAuth.ts` also checks the email client-side, against
-`NUXT_PUBLIC_ADMIN_EMAIL`, purely for a fast, friendly "this isn't your
-account" screen. That check is not the real security boundary and could be
-bypassed by anyone editing the client bundle — the rules above are what
-actually matters, which is why the email is hardcoded in both rule files
-rather than read from an environment variable Security Rules can't see.
+`app/composables/useAuth.ts` compares the signed-in email with
+`NUXT_PUBLIC_ADMIN_EMAIL` as well, but only to show a friendly "this isn't your
+account" screen. That check is UX, not security; the page's findings are
+enforced by the rules, and the rules cannot read environment variables, which is
+why the email is hardcoded in both files.
 
 **To change the admin account:** update the email in `firestore.rules`,
-`storage.rules`, and `NUXT_PUBLIC_ADMIN_EMAIL`, then republish both rule
-files. All three must match.
-
-## Firestore collections
-
-| Path | Written by | Contents |
-|---|---|---|
-| `config/site` | Admin | Name, role, summary, photo, email, links, resume URL, location, availability |
-| `config/assistant` | Admin | `resumeText` — extra knowledge for the assistant |
-| `projects` | Admin | `title, description, image, tech[], demo, github, featured, order` |
-| `experience` | Admin | `role, company, companyLogo, startDate, endDate, description, tech[], order` |
-| `skills` | Admin | `name, category, icon, order` |
-| `currentWork` | Admin | `title, description, image, active, order` |
-| `certifications` | Admin | `title, issuer, issuerLogo, date, description, link, order` |
-| `rateLimits/{sessionId}` | Server only | `count, updatedAt, expiresAt` |
-| `rateLimitsByIp/{hash}-{date}` | Server only | `count, expiresAt` |
-
-Both rate-limit collections are `allow read, write: if false` — unreachable from
-any client, writable only through the Admin SDK.
-
-### Storage
-
-| Path | Accepts |
-|---|---|
-| `images/` | JPG, PNG, WebP, GIF — under 5 MB |
-| `resume/` | PDF — under 10 MB |
-
-Read is public; write requires the admin claim, with the type and size limits
-enforced in `storage.rules` as well as in the upload composable.
+`storage.rules` and `NUXT_PUBLIC_ADMIN_EMAIL`, then republish both rule files.
+All three must match.
 
 ## Environment variables
 
-Copy `.env.example` to `.env`. Every variable is listed there with where to find it.
+Copy `.env.example` to `.env`; each variable there is annotated with where to
+find its value.
 
-**Public** (safe to expose — Security Rules do the enforcing):
-`NUXT_PUBLIC_FIREBASE_API_KEY`, `NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN`,
-`NUXT_PUBLIC_FIREBASE_PROJECT_ID`, `NUXT_PUBLIC_FIREBASE_STORAGE_BUCKET`,
-`NUXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `NUXT_PUBLIC_FIREBASE_APP_ID`,
-`NUXT_PUBLIC_ADMIN_EMAIL`
+**Public** — compiled into the client bundle, safe to expose because Security
+Rules do the enforcing:
 
-**Server-only** (never commit):
-`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`,
-`FIREBASE_STORAGE_BUCKET`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` (optional),
-`ASSISTANT_QUESTION_LIMIT` (default 5), `SITE_URL`
+- `NUXT_PUBLIC_FIREBASE_API_KEY`
+- `NUXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
+- `NUXT_PUBLIC_FIREBASE_PROJECT_ID`
+- `NUXT_PUBLIC_FIREBASE_STORAGE_BUCKET`
+- `NUXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
+- `NUXT_PUBLIC_FIREBASE_APP_ID`
+- `NUXT_PUBLIC_ADMIN_EMAIL`
 
-The site runs without any of them — `/api/content` falls back to
-`server/utils/seedContent.ts` so a fresh clone builds and renders.
+**Server-only** — the service account, never commit:
 
-## Do you need the service account?
+- `FIREBASE_CLIENT_EMAIL` — service account email
+- `FIREBASE_PRIVATE_KEY` — service account PEM, quoted with `\n` escapes intact
+- `FIREBASE_PROJECT_ID` — optional; falls back to
+  `NUXT_PUBLIC_FIREBASE_PROJECT_ID`
 
-Two variables, `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY`, are what let
-the Nitro server talk to Firestore. Here is exactly what happens without them,
-because `useFirestore()` returns `null` rather than throwing:
+**Site**
+
+- `SITE_URL` — canonical URLs, Open Graph URLs, sitemap and robots output; also
+  exposed to the client. Defaults to `http://localhost:3000`
+
+### Do you need the service account?
+
+`server/utils/firebaseAdmin.ts` returns `null` instead of throwing when the
+service account is incomplete, so here is what changes:
 
 | | With the service account | Without |
 |---|---|---|
-| Public pages | Render your Firestore content | Render the bundled starter content — **your CMS edits never appear** |
-| Assistant | 5 per session, 40/day per IP | **No limit at all** — every visitor gets unlimited calls on your key |
-| Dashboard | Works | Works — it uses the web SDK, not this |
+| Public pages | Render Firestore content | Render the bundled starter content — **dashboard edits never appear** |
+| Dashboard | Works | Works — it uses the web SDK |
 | Uploads | Work | Work — client-side, public bucket |
+| `/sitemap.xml`, `/robots.txt` | Work | Work — they only need `SITE_URL` |
 
-So the site does not break, which is the trap: it looks fine and quietly serves
-stale content while your assistant burns through your OpenRouter quota. For a
-portfolio with a CMS, you want these set.
+The site keeps building and rendering, which is the trap: it looks healthy while
+quietly serving starter content. Set the two variables on any deployment where
+you want your edits live.
 
-### If you would rather not hold a private key
+## SEO
 
-There is a real alternative. Firestore has a REST API that reads
-publicly-readable documents using only the public web API key:
+- `app/composables/usePageSeo.ts` sets the canonical URL, Open Graph and Twitter
+  tags per page, defaulting the image to the profile photo and then
+  `public/og-default.png`.
+- `app/app.vue` adds a `Person` JSON-LD block built from the live content.
+- `shared/seo.ts` is the single list of public routes, consumed by both the
+  sitemap and robots endpoints, so a new page only needs one entry there.
+- `/admin` is client-only, disallowed in `robots.txt` and marked `noindex`.
 
-```
-GET https://firestore.googleapis.com/v1/projects/{projectId}/databases/(default)/documents/{collection}?key={publicApiKey}
-```
+## Deployment
 
-Every content collection in this project is already `allow read: if true`, so
-rewriting `/api/content` against that endpoint would keep server-side rendering
-and your live content with no private key anywhere.
-
-What it cannot do is the rate limiting. Those counters have to be writable by
-the server and by nobody else, and that is precisely what a service account is
-for. The fallbacks are worse: a signed `httpOnly` cookie is no harder to clear
-than the current `sessionId`, and Nitro's in-memory storage resets on every
-serverless cold start.
-
-Ask and I will do the REST-API swap. The honest recommendation is to set the two
-variables — it is one paste into your host's environment settings, the key never
-touches the repo, and you can rotate it from the Firebase console at any time.
-
-## The assistant
-
-`POST /api/assistant` with `{ message, sessionId }`.
-
-1. Validates the message (1–500 chars) and session id format.
-2. Increments two counters inside a Firestore transaction: five per session, and
-   a 40/day ceiling per hashed IP. A transaction is used because several tabs
-   can fire at once; the IP ceiling exists because a `sessionId` in
-   `localStorage` is trivially reset.
-3. Builds a system prompt from the live Firestore content plus `resumeText`, and
-   instructs the model to answer only from that record.
-4. Calls OpenRouter, walking a fallback chain:
-   `openai/gpt-oss-20b:free` → `google/gemma-3-27b-it:free` →
-   `meta-llama/llama-3.3-70b-instruct:free`.
-
-The chain matters: OpenRouter's free roster rotates without notice, so a single
-hard-coded model is a liability. Set `OPENROUTER_MODEL` to pin a preferred model
-at the front of the chain.
-
-### Local fallback
-
-If `OPENROUTER_API_KEY` isn't set, or every model in the chain fails, the
-server answers from a deterministic keyword matcher in
-`server/utils/localAssistant.ts` instead of returning an error. It pattern-matches
-the question against the same live content (experience, skills, projects,
-contact, resume, availability, certifications, current work) and returns a
-templated answer built directly from it — no network call, so it can't itself
-be unavailable. The response is marked `"model": "local"` so you can tell
-which tier answered, though the UI doesn't currently surface that distinction
-to visitors.
-
-This means the assistant always says something useful, even with no
-OpenRouter key configured at all — the free-tier AI is an upgrade over the
-local bot, not a requirement for the assistant to function.
-
-## Local development
+Vercel, Netlify and a plain Node host are covered in [DEPLOYMENT.md](./DEPLOYMENT.md).
+The short version:
 
 ```bash
-npm install
-cp .env.example .env    # fill in your values
-npm run dev
+npm run build
+node .output/server/index.mjs
 ```
 
-Open `http://localhost:3000`, then `http://localhost:3000/admin` and sign in with
-Google to claim the dashboard. On the overview screen, **Import starter content**
-copies the bundled records into Firestore so you have something to edit.
+Set every variable from `.env.example` in the host's environment settings, and
+publish `firestore.rules` and `storage.rules` before signing in.
 
-## Scripts
+## Project layout
 
-| Command | Purpose |
-|---|---|
-| `npm run dev` | Dev server on port 3000 |
-| `npm run build` | Production build into `.output` |
-| `npm run preview` | Serve the production build |
-| `npm run typecheck` | `vue-tsc` over the project |
+```
+app/
+  components/{admin,site,ui}/   UI, split by audience
+  composables/                  data access and auth helpers
+  layouts/                      default (public) and admin shells
+  lib/firebase.ts               lazily built web SDK handles
+  pages/                        public routes and /admin screens
+  utils/techIcon.ts             maps tech tags to Stack icons
+server/
+  api/                          /api/content, /api/seed-data
+  routes/                       /robots.txt, /sitemap.xml
+  utils/                        Admin SDK init, starter content
+shared/                         types and SEO builders used by both sides
+test/                           Vitest suites (server and nuxt environments)
+```
