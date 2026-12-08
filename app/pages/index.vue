@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { usePortfolio, useFeaturedProjects } from '../composables/usePortfolio'
+import { bubbleScript } from '#shared/bubble'
 
 const { data: content } = await usePortfolio()
 
@@ -27,6 +28,14 @@ const orderedProjects = computed(() => {
   const rest = all.filter((project) => !featured.some((f) => f.id === project.id))
   return [...featured, ...rest]
 })
+
+// The speech bubble introduces each active project in turn. Built here so the
+// slide stays presentational and the logic stays testable on its own.
+const bubble = computed(() =>
+  content.value
+    ? bubbleScript(content.value.personal, content.value.currentWork, content.value.projects)
+    : [],
+)
 </script>
 
 <template>
@@ -37,6 +46,7 @@ const orderedProjects = computed(() => {
           :personal="content.personal"
           :years-active="yearsActive"
           :project-count="content.projects.length"
+          :bubble="bubble"
         />
       </template>
 

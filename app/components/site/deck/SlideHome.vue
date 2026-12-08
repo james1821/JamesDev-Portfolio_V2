@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import type { Personal } from '#shared/types'
+import type { BubbleMessage } from '#shared/bubble'
 
 const props = defineProps<{
   personal: Personal
   yearsActive: number
   projectCount: number
+  /** Greeting plus one line per active project, shown beside the portrait. */
+  bubble?: readonly BubbleMessage[]
 }>()
 
 const typed = ref('')
@@ -35,46 +38,54 @@ onUnmounted(() => clearTimeout(timer))
   <!-- Home doubles as contact: every way to reach out lives here, so the deck
        ends where it starts and there is no separate contact screen to fit. -->
   <div class="flex h-full min-h-0 flex-col">
-    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-      <!-- Phones get their own composition: the portrait leads as a wide banner
-           instead of a small circle, the actions become an even 2x2 grid rather
-           than wrapping raggedly, and the stats sit in a single strip. -->
+    <div class="deck-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <!-- Phones get their own composition: the portrait sits beside the speech
+           bubble like a message thread, the actions become an even 2x2 grid
+           rather than wrapping raggedly, and the stats sit in a single strip. -->
       <div class="flex h-full flex-col justify-center px-10 py-4 lg:hidden">
         <div class="relative mx-auto w-full max-w-sm">
-          <div class="relative overflow-hidden rounded-2xl border border-line">
-            <NuxtImg
-              :src="personal.photo"
-              :alt="`Portrait of ${personal.name}`"
-              width="640"
-              height="420"
-              format="webp"
-              preload
-              loading="eager"
-              fetchpriority="high"
-              class="mobile-banner h-40 w-full object-cover object-[50%_22%]"
-            />
-            <!-- Scrim only over the bottom third so the face stays bright. -->
-            <div
-              class="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-ink to-transparent"
-              aria-hidden="true"
-            />
-            <div class="absolute inset-x-0 bottom-0 p-4">
-              <!-- The deck header already states the name, so the banner carries
-                   the role line instead of repeating it. -->
-              <p class="font-mono text-xs text-accent-soft">{{ personal.title }}</p>
+          <!-- Messaging-thread treatment: the portrait sits beside the bubble,
+               which is the mobile-native way to read a back-and-forth. -->
+          <div class="flex items-start gap-2.5">
+            <div class="relative shrink-0">
+              <div class="absolute -inset-1.5 rounded-full bg-accent/10 blur-lg" aria-hidden="true" />
+              <NuxtImg
+                :src="personal.photo"
+                :alt="`Portrait of ${personal.name}`"
+                width="128"
+                height="128"
+                format="webp"
+                preload
+                loading="eager"
+                fetchpriority="high"
+                class="relative h-14 w-14 rounded-full border border-line object-cover object-top"
+              />
             </div>
+
+            <PhotoBubble
+              v-if="bubble?.length"
+              :messages="bubble"
+              :speaker="personal.name"
+              tail="left"
+              class="min-w-0 flex-1"
+            />
+            <p v-else class="min-w-0 flex-1 text-[0.8125rem] leading-relaxed text-content">
+              {{ personal.summary }}
+            </p>
           </div>
 
           <p
             v-if="personal.availability"
-            class="mt-3 inline-flex items-center gap-1.5 rounded-full border border-accent/30
+            class="mb-3 mt-3 inline-flex items-center gap-1.5 rounded-full border border-accent/30
                    bg-accent-wash px-2.5 py-1 font-mono text-2xs text-accent-soft"
           >
             <span class="h-1.5 w-1.5 animate-breathe rounded-full bg-accent" />
             {{ personal.availability }}
           </p>
 
-          <p class="mt-2.5 line-clamp-4 text-[0.8125rem] leading-relaxed text-content">
+          <!-- With a bubble present the greeting already speaks for the owner,
+               so repeating the summary underneath would say the same thing twice. -->
+          <p v-if="!bubble?.length" class="mt-2.5 line-clamp-3 text-[0.8125rem] leading-relaxed text-content">
             {{ personal.summary }}
           </p>
 
@@ -207,7 +218,15 @@ onUnmounted(() => clearTimeout(timer))
           </dl>
         </div>
 
-        <div class="flex justify-end">
+        <div class="flex flex-col items-center gap-4">
+          <!-- The bubble sits above the portrait, tail centred so it lands on
+               the photo, which is the speaker. -->
+          <PhotoBubble
+            v-if="bubble?.length"
+            :messages="bubble"
+            :speaker="personal.name"
+            tail="bottom"
+          />
           <div class="relative">
             <div class="absolute -inset-3 rounded-full bg-accent/10 blur-2xl" aria-hidden="true" />
             <NuxtImg
@@ -228,10 +247,3 @@ onUnmounted(() => clearTimeout(timer))
     </div>
   </div>
 </template>
-
-<style scoped>
-/* Very short phones can't afford a tall banner; trim it before anything else. */
-@media (max-width: 639px) and (max-height: 700px) {
-  .mobile-banner { height: 6.25rem; }
-}
-</style>

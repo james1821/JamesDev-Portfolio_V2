@@ -9,6 +9,11 @@ export interface Personal {
   resume: string
   location?: string
   availability?: string
+  /**
+   * Opening line of the speech bubble beside the portrait. Falls back to a
+   * generic greeting when unset, so the bubble still reads as speech.
+   */
+  bubbleIntro?: string
 }
 
 export interface Skill {
@@ -58,13 +63,18 @@ export interface CurrentWork {
   image: string
   /** What's actually being worked on, shown as a short checklist. Optional. */
   bullets?: string[]
-  /** Where the work lives — a demo, repo or write-up. Optional. */
+  /** Where the work lives: a demo, repo or write-up. Optional. */
   link?: string
   /**
    * Links this card to an existing project. When set, the card points at that
    * project's detail page and takes precedence over `link`.
    */
   projectId?: string
+  /**
+   * What the portfolio owner would say about this out loud, used as one line in
+   * the homepage speech bubble. Falls back to `description` when unset.
+   */
+  bubbleLine?: string
   active: boolean
   order: number
 }

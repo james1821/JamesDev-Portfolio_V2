@@ -18,6 +18,7 @@ export const seedContent: PortfolioContent = {
     resume: '/resume/MarkJamesEspinosa_Resume.pdf',
     location: 'Philippines · Remote',
     availability: 'Open to full-stack roles',
+    bubbleIntro: 'Hi, here is what I have been building lately.',
   },
   skills: [
     { id: 'vue', name: 'Vue 3', category: 'Frontend', order: 1, icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vuejs/vuejs-original.svg' },
@@ -58,7 +59,7 @@ export const seedContent: PortfolioContent = {
       startDate: '2023',
       endDate: 'Present',
       description:
-        'Design and ship websites and web apps for startups and small businesses end to end — scoping, interface design, implementation and deployment.',
+        'Design and ship websites and web apps for startups and small businesses end to end: scoping, interface design, implementation and deployment.',
       tech: ['Nuxt', 'React', 'Tailwind CSS', 'Supabase', 'Git'],
       order: 2,
     },
@@ -139,6 +140,7 @@ export const seedContent: PortfolioContent = {
         'Wiring a Simple / Advanced editor into the admin dashboard',
         'Tuning ISR and image optimisation for fast first paint',
       ],
+      bubbleLine: 'I rebuilt this site as a single-page deck on Nuxt 4, with a Firestore CMS behind it.',
       link: 'https://github.com/james1821/',
       active: true,
       order: 1,
