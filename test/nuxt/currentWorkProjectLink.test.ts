@@ -20,10 +20,6 @@ vi.mock('../../app/composables/useAdminCollection', () => ({
   }),
 }))
 
-vi.mock('../../app/composables/useAdminMode', () => ({
-  useAdminMode: () => ({ isAdvanced: { value: true } }),
-}))
-
 function project(overrides: Partial<Project> = {}): Project {
   return {
     id: 'p1',
@@ -88,7 +84,7 @@ describe('CrudPanel project linking', () => {
 
     const options = valueOf(wrapper, 'projectId')!.findAll('option')
     expect(options).toHaveLength(3)
-    expect(options.map((o) => o.text())).toEqual(['— Not linked —', 'RentRide', 'Handmade'])
+    expect(options.map((o) => o.text())).toEqual(['Not linked', 'RentRide', 'Handmade'])
   })
 
   it('fills blank fields from the chosen project', async () => {

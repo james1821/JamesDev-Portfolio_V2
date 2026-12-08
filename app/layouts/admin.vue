@@ -11,13 +11,6 @@ const adminEmail = useRuntimeConfig().public.adminEmail as string
 
 const caughtError = ref<Error | null>(null)
 
-const { mode, setMode } = useAdminMode()
-
-const MODES = [
-  { value: 'simple' as const, label: 'Simple', hint: 'Only the fields you always need' },
-  { value: 'advanced' as const, label: 'Advanced', hint: 'Every field and setting' },
-]
-
 const links = [
   { to: '/admin', label: 'Overview', icon: 'pulse' },
   { to: '/admin/current', label: 'Currently working on', icon: 'pulse' },
@@ -39,7 +32,7 @@ useSeoMeta({ robots: 'noindex, nofollow' })
         <h1 class="text-lg font-semibold text-content-strong">Firebase is not configured</h1>
         <p class="lede mt-3 text-sm">
           Set the <code class="chip">NUXT_PUBLIC_FIREBASE_*</code> variables and restart the server.
-          The public site still works without them — it falls back to the bundled content.
+          The public site still works without them: it falls back to the bundled content.
         </p>
       </div>
     </div>
@@ -95,35 +88,6 @@ useSeoMeta({ robots: 'noindex, nofollow' })
             {{ link.label }}
           </NuxtLink>
         </nav>
-
-        <div class="border-t border-line px-5 py-4">
-          <p id="mode-label" class="text-2xs font-medium text-content-muted">Editor mode</p>
-          <div
-            class="mt-2 grid grid-cols-2 gap-1 rounded-lg border border-line bg-ink p-1"
-            role="group"
-            aria-labelledby="mode-label"
-          >
-            <button
-              v-for="option in MODES"
-              :key="option.value"
-              type="button"
-              class="rounded-md px-2 py-1.5 text-xs transition"
-              :class="mode === option.value
-                ? 'bg-accent text-ink font-medium'
-                : 'text-content hover:bg-raised hover:text-content-strong'"
-              :aria-pressed="mode === option.value"
-              :title="option.hint"
-              @click="setMode(option.value)"
-            >
-              {{ option.label }}
-            </button>
-          </div>
-          <p class="mt-2 text-2xs leading-relaxed text-content-muted">
-            {{ mode === 'simple'
-              ? 'Optional fields are hidden. Nothing is lost — switch to Advanced to edit them.'
-              : 'Showing every field, including optional ones.' }}
-          </p>
-        </div>
       </aside>
 
       <main class="flex-1 p-5 sm:p-8">

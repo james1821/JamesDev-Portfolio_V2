@@ -19,8 +19,6 @@ export interface FieldSchema {
   help?: string
   required?: boolean
   placeholder?: string
-  /** Hidden in Simple mode; only shown when the editor switches to Advanced. */
-  advanced?: boolean
 }
 
 const props = defineProps<{
@@ -35,7 +33,7 @@ const id = `field-${props.field.key}`
 
 // A blank option plus one per project, so the picker can be cleared.
 const projectOptions = computed(() => [
-  { value: '', label: '— Not linked —' },
+  { value: '', label: 'Not linked' },
   ...(props.projects ?? []).map((project) => ({ value: project.id, label: project.title })),
 ])
 
@@ -111,7 +109,7 @@ watch(rawLines, (value) => {
 })
 
 // Long-form copy is stored as an array of paragraphs but edited as running
-// text with a blank line between paragraphs — the same reason `lines` keeps
+// text with a blank line between paragraphs. The same reason `lines` keeps
 // its own raw string: parsing on every keystroke would eat the newline.
 function parseParagraphs(value: string): string[] {
   return value

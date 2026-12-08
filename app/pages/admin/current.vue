@@ -21,6 +21,12 @@ const fields: FieldSchema[] = [
   { key: 'title', label: 'Title', type: 'text', required: true },
   { key: 'active', label: 'Show on the homepage', type: 'toggle' },
   { key: 'description', label: 'Short description', type: 'textarea', required: true, help: 'One or two sentences. Long text is clamped to three lines on the card.' },
+  {
+    key: 'bubbleLine',
+    label: 'Speech bubble line',
+    type: 'textarea',
+    help: 'What you would say about this out loud on the homepage. Falls back to the first sentence of the description.',
+  },
   { key: 'image', label: 'Image or GIF', type: 'image', help: 'An animated GIF works here and often reads better than a static screenshot.' },
   { key: 'bullets', label: 'What you are working on', type: 'lines', help: 'One point per line. Each becomes a bullet on the card.' },
   { key: 'link', label: 'Project link', type: 'url', placeholder: 'https://', help: 'Used only when no project is linked above.' },

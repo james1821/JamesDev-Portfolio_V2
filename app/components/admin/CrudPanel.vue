@@ -31,17 +31,6 @@ const props = defineProps<{
 const { items, loading, error, create, update, remove, move, nextOrder } =
   useAdminCollection<Record>(props.collection)
 
-const { isAdvanced } = useAdminMode()
-
-// Simple mode trims the form to the fields that are required or always useful.
-// Filtering happens at render time, so values already saved on a hidden field
-// stay on the record and are never written back as empty.
-const visibleFields = computed(() =>
-  isAdvanced.value ? props.fields : props.fields.filter((field) => !field.advanced),
-)
-
-const hiddenCount = computed(() => props.fields.length - visibleFields.value.length)
-
 const editing = ref<Record | null>(null)
 const formOpen = ref(false)
 const draft = ref<Record>({ id: '' })
@@ -187,7 +176,7 @@ async function confirmRemove(id: string) {
 
       <div class="grid gap-5 sm:grid-cols-2">
         <FormField
-          v-for="field in visibleFields"
+          v-for="field in fields"
           :key="field.key"
           :model-value="draft[field.key]"
           :field="field"
@@ -196,11 +185,6 @@ async function confirmRemove(id: string) {
           @update:model-value="setField(field, $event)"
         />
       </div>
-
-      <p v-if="hiddenCount" class="text-2xs text-content-muted">
-        {{ hiddenCount }} optional {{ hiddenCount === 1 ? 'field is' : 'fields are' }} hidden in Simple mode.
-        Switch to Advanced in the sidebar to edit {{ hiddenCount === 1 ? 'it' : 'them' }}.
-      </p>
 
       <p v-if="formError" class="text-sm text-danger">{{ formError }}</p>
 

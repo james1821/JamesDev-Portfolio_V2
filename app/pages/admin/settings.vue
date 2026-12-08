@@ -8,12 +8,11 @@ definePageMeta({ layout: 'admin' })
 const EMPTY: Personal & { resumeText?: string } = {
   name: '', title: '', summary: '', photo: '', email: '',
   linkedin: '', github: '', resume: '', location: '', availability: '',
+  bubbleIntro: '',
 }
 
 const site = useConfigDoc('site', EMPTY)
 const assistant = useConfigDoc('assistant', { resumeText: '' })
-
-const { isAdvanced } = useAdminMode()
 
 const { uploadResume, uploading, progress, error: uploadError } = useUpload()
 const resumePicker = ref<HTMLInputElement | null>(null)
@@ -54,25 +53,23 @@ async function onResumePick(event: Event) {
             <label for="s-email" class="field-label">Email</label>
             <input id="s-email" v-model="site.data.value.email" type="email" class="field" required />
           </div>
-          <template v-if="isAdvanced">
-            <div>
-              <label for="s-location" class="field-label">Location</label>
-              <input id="s-location" v-model="site.data.value.location" class="field" placeholder="Philippines · Remote" />
-            </div>
-            <div>
-              <label for="s-availability" class="field-label">Availability badge</label>
-              <input id="s-availability" v-model="site.data.value.availability" class="field" placeholder="Open to full-stack roles" />
-              <p class="mt-1.5 text-2xs text-content-muted">Leave empty to hide the badge above your name.</p>
-            </div>
-            <div>
-              <label for="s-linkedin" class="field-label">LinkedIn URL</label>
-              <input id="s-linkedin" v-model="site.data.value.linkedin" type="url" class="field" />
-            </div>
-            <div>
-              <label for="s-github" class="field-label">GitHub URL</label>
-              <input id="s-github" v-model="site.data.value.github" type="url" class="field" />
-            </div>
-          </template>
+          <div>
+            <label for="s-location" class="field-label">Location</label>
+            <input id="s-location" v-model="site.data.value.location" class="field" placeholder="Philippines · Remote" />
+          </div>
+          <div>
+            <label for="s-availability" class="field-label">Availability badge</label>
+            <input id="s-availability" v-model="site.data.value.availability" class="field" placeholder="Open to full-stack roles" />
+            <p class="mt-1.5 text-2xs text-content-muted">Leave empty to hide the badge above your name.</p>
+          </div>
+          <div>
+            <label for="s-linkedin" class="field-label">LinkedIn URL</label>
+            <input id="s-linkedin" v-model="site.data.value.linkedin" type="url" class="field" />
+          </div>
+          <div>
+            <label for="s-github" class="field-label">GitHub URL</label>
+            <input id="s-github" v-model="site.data.value.github" type="url" class="field" />
+          </div>
         </div>
 
         <div>
@@ -81,10 +78,19 @@ async function onResumePick(event: Event) {
           <p class="mt-1.5 text-2xs text-content-muted">Used in the hero, the meta description and the assistant's record.</p>
         </div>
 
-        <p v-if="!isAdvanced" class="text-2xs text-content-muted">
-          Location, availability, and social links are hidden in Simple mode.
-          Switch to Advanced in the sidebar to edit them.
-        </p>
+        <div>
+          <label for="s-bubble" class="field-label">Speech bubble greeting</label>
+          <input
+            id="s-bubble"
+            v-model="site.data.value.bubbleIntro"
+            class="field"
+            placeholder="Hi, here is what I have been building lately."
+          />
+          <p class="mt-1.5 text-2xs text-content-muted">
+            The opening line of the bubble beside your portrait on the homepage.
+            Each active item in <span class="text-content-strong">Currently working on</span> follows it.
+          </p>
+        </div>
 
         <div>
           <span class="field-label">Portrait</span>
@@ -104,7 +110,7 @@ async function onResumePick(event: Event) {
     <section>
       <h2 class="text-lg font-semibold text-content-strong">Resume</h2>
       <p class="lede mt-1 text-sm">
-        Paste a link (Google Drive, Dropbox, etc.) or upload a PDF — either one updates every Resume button on the site.
+        Paste a link (Google Drive, Dropbox, etc.) or upload a PDF. Either one updates every Resume button on the site.
       </p>
 
       <form class="surface mt-5 space-y-4 p-6" @submit.prevent="site.save()">
@@ -154,11 +160,11 @@ async function onResumePick(event: Event) {
       </form>
     </section>
 
-    <section v-if="isAdvanced">
+    <section>
       <h2 class="text-lg font-semibold text-content-strong">Assistant knowledge</h2>
       <p class="lede mt-1 text-sm">
         Paste your resume text here. The assistant already knows your projects, roles and skills from the
-        collections — this fills in what only the PDF says, like education or specific numbers.
+        collections. This fills in what only the PDF says, like education or specific numbers.
       </p>
 
       <form class="surface mt-5 space-y-4 p-6" @submit.prevent="assistant.save()">
