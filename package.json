@@ -13,6 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "upload": "node scripts/upload-asset.mjs",
+    "env:sync": "node scripts/vercel-env-sync.mjs",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
